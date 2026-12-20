@@ -79,8 +79,9 @@ memory.
 `save_user_memory` has a strict input schema with one required `content` string, maximum 200
 characters, and no additional properties.
 
-The normalized LLM adapter supports OpenAI Responses, Ollama/DeepSeek Chat Completions, and
-Anthropic native tool protocols:
+ChatGPT plan requests group functions in the `freelingo` namespace and replay native output
+with the same grant. The normalized adapter uses OpenAI Responses for both OpenAI and ChatGPT,
+Chat Completions for Ollama and DeepSeek, and Anthropic's native protocol.
 
 1. Visible initial text streams normally while tool-call fragments stay internal.
 2. Fragments become normalized calls.

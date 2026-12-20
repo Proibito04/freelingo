@@ -136,7 +136,7 @@ freelingo/
 - **Frontend:** Next.js 16, shadcn/ui, Tailwind CSS, Zustand, next-intl
 - **Backend:** FastAPI, SQLAlchemy async, Alembic, Pydantic v2
 - **Data:** PostgreSQL 16 and Redis 7
-- **LLM:** Ollama, OpenAI, Anthropic, or DeepSeek
+- **LLM:** ChatGPT plan, Ollama, OpenAI API, Anthropic, or DeepSeek
 - **Speech:** Kokoro-FastAPI, OpenAI, or Gemini TTS; faster-whisper or the OpenAI transcription API for STT
 - **Auth:** JWT access tokens and opaque refresh tokens for admin and user accounts. The refresh token is held in an `HttpOnly` cookie and rotated using Redis.
 - **Deployment:** Docker Compose
@@ -149,7 +149,7 @@ Choose **[Docker Compose](#option-a--git-clone--docker-compose)** for a command-
 **Server prerequisites**
 
 - Docker and Docker Compose; Git for the clone-based setup.
-- A supported cloud LLM API or [Ollama](https://ollama.com).
+- An eligible [ChatGPT plan](#sign-in-with-chatgpt), a supported LLM API or [Ollama](https://ollama.com).
 - An NVIDIA GPU for the default local speech containers. On a CPU-only host, adapt the local services
   for [CPU inference](#local-speech) or use [cloud speech](#cloud-speech).
 - For production voice: HTTPS and reverse-proxy routing for `/ws/*`, as explained
@@ -165,11 +165,11 @@ Choose **[Docker Compose](#option-a--git-clone--docker-compose)** for a command-
 
 ### Option A — Git clone + Docker Compose
 
-**1. Clone and configure**
+**1. Configure this fork**
+
+Start in this fork's checkout. For a new installation, create the environment file.
 
 ```bash
-git clone https://github.com/artcc/freelingo.git
-cd freelingo
 cp .env.example .env
 ```
 
@@ -183,20 +183,18 @@ On the Ollama host, run `ollama pull` with the model configured in `OLLAMA_MODEL
 **3. Start the stack**
 
 ```bash
-docker compose up -d
+docker compose up -d --build
 ```
 
 Pending database migrations run automatically each time the backend starts.
-Open the frontend on localhost or your server's address using the host port published in
-`docker-compose.yml`.
+Open [FreeLingo](http://localhost:3000), complete onboarding and [connect ChatGPT](#sign-in-with-chatgpt).
 Production microphone access requires the HTTPS setup described below.
 
 ### Option B — Portainer (Stack)
 
 1. Open Portainer → **Stacks** → **Add stack**.
-2. Choose **Repository** if the repository contains the Compose file you intend to deploy. If you
-   need to adapt it for cloud speech or CPU inference, paste `docker-compose.yml` into the **Web editor**
-   and make those changes before deploying.
+2. Choose **Repository** with this fork's source and configured Compose file. Both application
+   images build from the checkout.
 3. Add the variables from `.env.example`. At minimum, configure `DATA_PATH`, the `POSTGRES_*` values,
    `REDIS_PASSWORD`, `SECRET_KEY`, and the selected LLM and speech providers and credentials.
 4. Click **Deploy the stack**.
@@ -212,11 +210,24 @@ Production microphone access requires the HTTPS setup described below.
 
 ### AI providers
 
-- **Language model:** `LLM_PROVIDER` selects `ollama`, `openai`, `anthropic`, or `deepseek`.
+- **Language model:** `LLM_PROVIDER` selects `chatgpt`, `ollama`, `openai`, `anthropic`, or `deepseek`.
   Set the selected provider's model in `.env` and supply credentials if required.
   There is no fallback model; see [.env.example](.env.example).
 - **Speech:** `TTS_PROVIDER` selects `local` (Kokoro), `openai`, or `gemini`; `STT_PROVIDER`
   independently selects `local` (faster-whisper) or `openai`. See [speech setup](#configuring-tts--stt).
+
+#### Sign in with ChatGPT
+
+For local or personal self-hosted use, set `LLM_PROVIDER=chatgpt` and `CHATGPT_MODEL=auto`.
+In [Account and privacy](http://localhost:3000/settings/account#chatgpt), select **Continue with ChatGPT**
+and approve plan usage. Each learner connects separately. FreeLingo uses the first listed model
+for that account unless you set an available model slug. [OpenAI's plan limits](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations)
+apply. Speech still needs separate providers. At a usage limit, check **Manage usage** before retrying.
+
+Keep `SECRET_KEY` and the Redis data private and stable. The [browser callback](https://developers.openai.com/siwc/token-sharing-open-source/sign-in)
+uses `127.0.0.1` on `CHATGPT_CALLBACK_PORT` (default 3000). For a remote personal host, set
+`APP_BASE_URL` to the exact HTTPS origin and forward the callback port to the frontend, for example
+`ssh -N -L 127.0.0.1:3000:127.0.0.1:3000 user@host`.
 
 <details>
 <summary><strong>OpenAI and Anthropic model settings</strong></summary>
@@ -304,10 +315,10 @@ host-level setting and cannot be applied from within the container without eleva
 > Production voice conversation needs **HTTPS** for microphone access and **WebSocket routing** to
 > the backend. Next.js HTTP rewrites do not forward WebSocket upgrades.
 
-Route `/ws/*`, including `/ws/conversation`, to the backend and all other requests to the frontend.
-Production Compose publishes only the frontend port. A proxy on the Compose network can forward
-WebSocket upgrades to `backend:8000`. For a proxy running on the host, add `127.0.0.1:8000:8000`
-under the backend service's `ports` and forward upgrades to `127.0.0.1:8000`.
+Local Compose binds both services to loopback. The template sets `NEXT_PUBLIC_API_URL=http://localhost:8000`
+for local voice. For HTTPS, leave that variable empty and rebuild the frontend. Route `/ws/*`
+to `backend:8000` on the Compose network or `127.0.0.1:8000` on the host. Route other requests to
+the frontend.
 
 When serving the site over HTTPS, set `COOKIE_SECURE=true` so the browser sends the refresh cookie
 only over HTTPS. If email is enabled, set `APP_BASE_URL` to the public HTTPS origin so verification

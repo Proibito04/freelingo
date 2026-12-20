@@ -406,6 +406,22 @@
       "zh-CN": "你好！"
     }
   },
+  "chatgpt": {
+    "connect": "Anslut ChatGPT",
+    "continue": "Fortsätt med ChatGPT",
+    "using": "ChatGPT-abonnemang används",
+    "description": "Godkända AI-förfrågningar använder din ChatGPT-kvot eller tillåtna krediter. FreeLingos gränser och taltjänster är separata.",
+    "manage": "Hantera användning",
+    "disconnect": "Koppla från ChatGPT",
+    "another": "Annat konto eller annan arbetsyta",
+    "consent": "Tillåt användning av abonnemanget för AI-förfrågningar.",
+    "limit": "ChatGPT-gränsen har nåtts. Kontrollera användningen innan du försöker igen.",
+    "reconnect": "Anslut ChatGPT igen för att återuppta AI-förfrågningar.",
+    "restricted": "Det här kontot eller den här arbetsytan kan inte använda sitt ChatGPT-abonnemang här.",
+    "denied": "Inloggningen avbröts. Inget konto anslöts.",
+    "revocation": "Frånkopplad lokalt. Bekräfta i ChatGPT-inställningarna.",
+    "origin": "Öppna FreeLingo på localhost eller den konfigurerade adressen för att ansluta."
+  },
   "common": {
     "submissionUnknown": "Vi kunde inte bekräfta resultatet. Åtgärden kan redan ha slutförts, så upprepa den inte.",
     "yes": "Ja",

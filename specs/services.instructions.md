@@ -16,14 +16,14 @@ their service boundary; detailed workflows and eligibility rules belong to the l
 
 ## LLM adapter
 
-`llm_adapter.py` provides provider-neutral access to Ollama, OpenAI, Anthropic, and DeepSeek.
+`llm_adapter.py` provides provider-neutral access to Ollama, OpenAI, ChatGPT, Anthropic and DeepSeek.
 
 OpenAI uses the Responses API for every LLM request; Ollama and DeepSeek use Chat Completions and
 Anthropic uses its native API. `LLM_PROVIDER` selects the adapter; `OLLAMA_MODEL`, `OPENAI_MODEL`,
-`ANTHROPIC_MODEL`, and `DEEPSEEK_MODEL` select its model. Configure a nonempty model identifier
+`CHATGPT_MODEL`, `ANTHROPIC_MODEL`, and `DEEPSEEK_MODEL` select its model. Configure a nonempty model identifier
 for the active provider in the deployment environment; there is no built-in fallback model.
 At application startup, the adapter validates the model and initializes only the selected LLM
-client before the lifespan's migrations. Cloud chat requires credentials for the inference endpoint:
+client before the lifespan's migrations. API-key providers require credentials for the inference endpoint:
 a blank key or an OpenAI admin key alone is insufficient. OpenAI and Anthropic honor their own
 SDK authorization header overrides. DeepSeek requires `DEEPSEEK_API_KEY`; neither DeepSeek nor
 Ollama inherits OpenAI custom headers, organization or project, including on per-request client
@@ -31,7 +31,7 @@ copies. Chat credential validation is independent of the speech providers.
 The client is reused for requests; startup does not contact the provider to
 verify the key or model. Importing the app to generate OpenAPI does not initialize the client.
 Unknown provider names are rejected. `.env.example` is the operator template. Optional
-`OPENAI_REASONING_EFFORT` is sent as `reasoning.effort` on chat, structured generation, tool
+`OPENAI_REASONING_EFFORT` applies only to `LLM_PROVIDER=openai` and is sent as `reasoning.effort` on chat, structured generation, tool
 continuations, and fallbacks. An empty value omits it. Supported values depend on the model; the
 adapter does not infer reasoning settings from model names or force `none` for tools.
 
@@ -60,6 +60,19 @@ validation contract, and `parallel_tool_calls=false`; the adapter still enforces
 
 Retry, streaming-failure, and provider-output behavior is defined in
 `llm-error-handling.instructions.md`.
+
+### ChatGPT plan
+
+`chatgpt_oauth.py` implements [OpenAI's local public-client flow](https://developers.openai.com/siwc/token-sharing-open-source/sign-in)
+with loopback redirect, state, PKCE S256 and nonce. It verifies the ID token against OpenAI's JWKS,
+issuer, issued client ID and expiry, matches returning subjects and checks the granted plan scopes.
+`chatgpt.py` encrypts credentials with a user-specific key derived from `SECRET_KEY` and serializes
+refresh token rotation under a database row lock. Browser responses omit provider credentials.
+
+`CHATGPT_MODEL=auto` selects the first listed model from the connected account's catalog.
+Each inference uses its own bearer token, developer instructions, `stream=true` and `store=false`
+at the public Responses endpoint. JSON and single-text callers collect the completed stream.
+The adapter never falls back to API-key billing. Speech uses its own configuration.
 
 ## Games
 

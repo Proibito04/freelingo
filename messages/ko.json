@@ -406,6 +406,22 @@
       "zh-CN": "你好！"
     }
   },
+  "chatgpt": {
+    "connect": "ChatGPT 연결",
+    "continue": "ChatGPT로 계속하기",
+    "using": "ChatGPT 요금제 사용 중",
+    "description": "지원되는 AI 요청은 ChatGPT 사용량이나 허용한 크레딧을 사용합니다. FreeLingo 한도와 음성 서비스는 별도입니다.",
+    "manage": "사용량 관리",
+    "disconnect": "ChatGPT 연결 해제",
+    "another": "다른 계정 또는 워크스페이스",
+    "consent": "AI 요청에 요금제를 사용하도록 허용해 주세요.",
+    "limit": "ChatGPT 사용 한도에 도달했습니다. 사용량을 확인한 후 다시 시도하세요.",
+    "reconnect": "AI 요청을 재개하려면 ChatGPT를 다시 연결하세요.",
+    "restricted": "이 계정 또는 워크스페이스에서는 여기서 ChatGPT 요금제를 사용할 수 없습니다.",
+    "denied": "로그인이 취소되었습니다. 연결된 계정이 없습니다.",
+    "revocation": "로컬 연결을 해제했습니다. ChatGPT 설정에서 연결 해제를 확인하세요.",
+    "origin": "연결하려면 localhost 또는 설정된 주소에서 FreeLingo를 여세요."
+  },
   "common": {
     "submissionUnknown": "결과를 확인할 수 없어요. 작업이 이미 완료되었을 수 있으니 반복하지 마세요.",
     "yes": "예",

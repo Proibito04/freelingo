@@ -22,10 +22,12 @@ stream, or tool-capability failures. Rate limiting and provider unavailability s
 
 ## Adapter retries
 
-The adapter performs up to three adapter-level invocations with increasing delays. `_call_with_retry`
-currently retries any `LLMError`, not only transient subclasses. Anthropic disables SDK retries
-explicitly; OpenAI Responses and the Chat Completions clients do not, so three adapter invocations
-do not guarantee only three network requests.
+The adapter normally retries `LLMError` up to three total invocations with increasing delays.
+Anthropic and ChatGPT disable SDK retries. Other clients can make additional network requests.
+
+`ChatGPTPlanError` is an `LLMUnavailableError` that stops retries, tool fallback and JSON repair.
+A plan usage limit pauses that grant until manual retry. Rejected credentials or policy restrictions
+require user action. Explicit tool incompatibility still allows a request without tools.
 
 `REQUEST_TIMEOUT` in `backend/app/services/llm_adapter.py` fixes the ordinary request timeout at
 120 seconds per network attempt, not an end-to-end generation limit or an operator environment setting.

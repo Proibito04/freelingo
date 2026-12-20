@@ -406,6 +406,22 @@
       "zh-CN": "你好！"
     }
   },
+  "chatgpt": {
+    "connect": "ChatGPT verbinden",
+    "continue": "Mit ChatGPT fortfahren",
+    "using": "ChatGPT-Abo aktiv",
+    "description": "Geeignete KI-Anfragen nutzen dein ChatGPT-Kontingent oder freigegebenes Guthaben. FreeLingo-Limits und Sprachdienste sind davon unabhängig.",
+    "manage": "Nutzung verwalten",
+    "disconnect": "ChatGPT trennen",
+    "another": "Anderes Konto oder anderer Arbeitsbereich",
+    "consent": "Erlaube die Nutzung deines Abos für KI-Anfragen.",
+    "limit": "ChatGPT-Limit erreicht. Prüfe deine Nutzung vor dem nächsten Versuch.",
+    "reconnect": "Verbinde ChatGPT erneut, um KI-Anfragen fortzusetzen.",
+    "restricted": "Dieses Konto oder dieser Arbeitsbereich kann das ChatGPT-Abo hier nicht nutzen.",
+    "denied": "Anmeldung abgebrochen. Kein Konto verbunden.",
+    "revocation": "Verbindung lokal getrennt. Bestätige die Trennung in den ChatGPT-Einstellungen.",
+    "origin": "Öffne FreeLingo auf localhost oder unter der konfigurierten App-Adresse."
+  },
   "common": {
     "submissionUnknown": "Wir konnten das Ergebnis nicht bestätigen. Die Aktion könnte bereits abgeschlossen sein; führe sie daher nicht erneut aus.",
     "yes": "Ja",

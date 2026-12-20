@@ -33,6 +33,7 @@ from app.routers import (
     assessment,
     auth,
     chat,
+    chatgpt,
     contact,
     conversation,
     curriculum,
@@ -169,6 +170,7 @@ app.include_router(lessons.router)
 app.include_router(flashcards.router)
 app.include_router(grammar.router)
 app.include_router(chat.router)
+app.include_router(chatgpt.router)
 app.include_router(progress.router)
 app.include_router(listening.router)
 app.include_router(reading.router)

@@ -1,3 +1,5 @@
+from collections.abc import AsyncIterator
+
 from fastapi import Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer
 from jwt.exceptions import PyJWTError as JWTError
@@ -10,6 +12,7 @@ from app.core.database import get_db
 from app.core.security import decode_access_token
 from app.models.study_plan import StudyPlan
 from app.models.user import User
+from app.services.chatgpt import current_owner, owner_for
 from app.services.subscription_service import is_subscribed
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
@@ -35,11 +38,12 @@ async def get_access_token_subject(token: str = Depends(oauth2_scheme)) -> int:
 
 async def get_current_user(
     user_id: int = Depends(get_access_token_subject), db: AsyncSession = Depends(get_db)
-) -> User:
+) -> AsyncIterator[User]:
     user = await db.get(User, user_id)
     if not user or not user.is_active:
         raise HTTPException(status_code=401, detail="User not found or inactive")
-    return user
+    with current_owner.set(await owner_for(db, user.id)):
+        yield user
 
 
 async def require_admin(current_user: User = Depends(get_current_user)) -> User:

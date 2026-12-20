@@ -406,6 +406,22 @@
       "zh-CN": "你好！"
     }
   },
+  "chatgpt": {
+    "connect": "Conectează ChatGPT",
+    "continue": "Continuă cu ChatGPT",
+    "using": "Folosești planul ChatGPT",
+    "description": "Solicitările AI eligibile consumă din cota ChatGPT sau din creditele autorizate. Limitele FreeLingo și serviciile vocale sunt separate.",
+    "manage": "Gestionează utilizarea",
+    "disconnect": "Deconectează ChatGPT",
+    "another": "Alt cont sau spațiu de lucru",
+    "consent": "Permite utilizarea planului pentru solicitările AI.",
+    "limit": "Ai atins limita ChatGPT. Verifică utilizarea înainte de a reîncerca.",
+    "reconnect": "Reconectează ChatGPT pentru a relua solicitările AI.",
+    "restricted": "Acest cont sau spațiu de lucru nu poate folosi planul ChatGPT aici.",
+    "denied": "Autentificare anulată. Niciun cont conectat.",
+    "revocation": "Deconectare locală efectuată. Confirmă deconectarea în setările ChatGPT.",
+    "origin": "Pentru conectare, deschide FreeLingo pe localhost sau la adresa configurată."
+  },
   "common": {
     "submissionUnknown": "Nu am putut confirma rezultatul. Este posibil ca acțiunea să fi fost deja finalizată, așa că nu o repeta.",
     "yes": "Da",

@@ -216,7 +216,12 @@ def mock_redis():
             store[key] = value
 
         async def set(self, key, value, *args, **kwargs):
+            if kwargs.get("nx") and key in store:
+                return None
             store[key] = value
+
+        async def getdel(self, key):
+            return store.pop(key, None)
 
         async def get(self, key):
             return store.get(key)

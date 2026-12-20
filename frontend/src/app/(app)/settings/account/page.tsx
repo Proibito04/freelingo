@@ -10,6 +10,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { useLogout } from '@/hooks/useLogout'
 import { useBillingPortal } from '@/hooks/useBillingPortal'
 import { ProfileSection } from '@/components/settings/ProfileSection'
+import { ChatGPTPlan } from '@/components/settings/ChatGPTPlan'
 import { MemoriesSection } from '@/components/settings/MemoriesSection'
 import { PrivacySection } from '@/components/settings/PrivacySection'
 
@@ -17,6 +18,7 @@ export default function AccountSettingsPage() {
   const t = useTranslations('settings')
   const tCommon = useTranslations('common')
   const stripeEnabled = useConfigStore((s) => s.stripeEnabled)
+  const chatgptEnabled = useConfigStore((s) => s.chatgptEnabled)
   const user = useAuthStore((s) => s.user)
   const sessionVersion = useAuthStore((s) => s.sessionVersion)
   const logout = useAuthStore((s) => s.logout)
@@ -104,6 +106,9 @@ export default function AccountSettingsPage() {
 
   return (
     <>
+      {chatgptEnabled && user && (
+        <ChatGPTPlan key={`${sessionVersion}:${user.id}`} />
+      )}
       <ProfileSection title={t('cardProfileAccess')} />
       {user && (
         <section

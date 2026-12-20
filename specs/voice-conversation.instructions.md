@@ -58,6 +58,9 @@ The session fixes user, plan, target language, CEFR level, native language, voic
 mode at connection time. They are not refreshed globally during the session, except memories and
 native language before each normal user turn.
 
+In ChatGPT mode, a missing or paused plan connection produces `llm_failed` and close code 1008
+before session admission. The voice pipeline keeps the original grant for every turn.
+
 The frontend resolves independent voice preferences for the selected provider: `tts_voice` for
 OpenAI and `gemini_tts_voice` for Gemini, both accepting only logical `female`/`male` choices.
 Stored OpenAI provider voice names are ignored; the backend default applies until a logical

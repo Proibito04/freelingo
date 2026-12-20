@@ -406,6 +406,22 @@
       "zh-CN": "你好！"
     }
   },
+  "chatgpt": {
+    "connect": "ChatGPT koppelen",
+    "continue": "Doorgaan met ChatGPT",
+    "using": "ChatGPT-abonnement in gebruik",
+    "description": "Geschikte AI-verzoeken gebruiken je ChatGPT-tegoed of toegestane credits. De limieten van FreeLingo en de spraakdiensten staan hier los van.",
+    "manage": "Gebruik beheren",
+    "disconnect": "ChatGPT ontkoppelen",
+    "another": "Ander account of andere werkruimte",
+    "consent": "Sta het gebruik van je abonnement toe voor AI-verzoeken.",
+    "limit": "ChatGPT-limiet bereikt. Controleer je gebruik voordat je het opnieuw probeert.",
+    "reconnect": "Koppel ChatGPT opnieuw om AI-verzoeken te hervatten.",
+    "restricted": "Dit account of deze werkruimte kan het ChatGPT-abonnement hier niet gebruiken.",
+    "denied": "Aanmelden geannuleerd. Geen account gekoppeld.",
+    "revocation": "Lokaal ontkoppeld. Bevestig dit in de instellingen van ChatGPT.",
+    "origin": "Open FreeLingo op localhost of via de ingestelde URL om te koppelen."
+  },
   "common": {
     "submissionUnknown": "We konden het resultaat niet bevestigen. De actie is mogelijk al uitgevoerd; herhaal deze daarom niet.",
     "yes": "Ja",

@@ -12,12 +12,18 @@ missing=false
 required_vars=(
   # ANTHROPIC_API_KEY
   # DEEPSEEK_API_KEY
-  GEMINI_API_KEY
-  OPENAI_API_KEY
   POSTGRES_PASSWORD
   REDIS_PASSWORD
   SECRET_KEY
 )
+# ChatGPT plan authorization happens in the browser. Only the selected API
+# providers need keys from Keychain, including independently configured speech.
+if grep -Eq '^(LLM_PROVIDER|TTS_PROVIDER|STT_PROVIDER)=openai$' .env.dev; then
+  required_vars+=(OPENAI_API_KEY)
+fi
+if grep -q '^TTS_PROVIDER=gemini$' .env.dev; then
+  required_vars+=(GEMINI_API_KEY)
+fi
 for var in "${required_vars[@]}"; do
   eval "val=\$$var"
   if [ -z "$val" ]; then

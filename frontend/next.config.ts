@@ -4,6 +4,7 @@ import type { NextConfig } from 'next'
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts')
 
 const nextConfig: NextConfig = {
+  logging: { incomingRequests: { ignore: [/\/api\/chatgpt\/callback/] } },
   poweredByHeader: false,
   output: 'standalone',
   async redirects() {
@@ -55,11 +56,17 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     const headers: Array<{ key: string; value: string }> = [
-      { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },
+      {
+        key: 'Strict-Transport-Security',
+        value: 'max-age=31536000; includeSubDomains',
+      },
       { key: 'X-Content-Type-Options', value: 'nosniff' },
       { key: 'X-Frame-Options', value: 'DENY' },
       { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-      { key: 'Permissions-Policy', value: 'camera=(), microphone=(self), geolocation=()' },
+      {
+        key: 'Permissions-Policy',
+        value: 'camera=(), microphone=(self), geolocation=()',
+      },
       // Required for SharedArrayBuffer (onnxruntime-web threaded WASM).
       // credentialless COEP is more permissive than require-corp and works
       // with client-side navigation in Next.js (headers must be global).

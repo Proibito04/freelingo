@@ -32,6 +32,7 @@ from app.services.assessment_voice_trial import (
     consume_assessment_voice_trial_token,
     validate_assessment_voice_trial_token,
 )
+from app.services.chatgpt import current_owner, owner_for
 from app.services.conversation_pipeline import ConversationPipeline
 from app.services.freemium_service import (
     check_situations_quota,
@@ -369,6 +370,12 @@ async def conversation_ws(
             await websocket.close(code=1008)
             return
 
+        owner = await owner_for(db, user_id)
+        if settings.LLM_PROVIDER == "chatgpt" and owner is None:
+            await websocket.send_json({"type": "error", "code": "llm_failed"})
+            await websocket.close(code=1008)
+            return
+
         # --- Guard: TTS and STT must be enabled ---
         tts_service = getattr(websocket.app.state, "tts_service", None)
         stt_service = getattr(websocket.app.state, "stt_service", None)
@@ -677,7 +684,8 @@ async def conversation_ws(
                     await record_situation_usage(redis, user_id)
                 except Exception:
                     logger.exception("[conversation] Failed to record situation usage")
-            await pipeline.run(websocket)
+            with current_owner.set(owner):
+                await pipeline.run(websocket)
         except WebSocketDisconnect:
             logger.info("[conversation] WebSocketDisconnect — user=%s", user_id)
         except asyncio.CancelledError:

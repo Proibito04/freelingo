@@ -406,6 +406,22 @@
       "zh-CN": "你好！"
     }
   },
+  "chatgpt": {
+    "connect": "Připojit ChatGPT",
+    "continue": "Pokračovat přes ChatGPT",
+    "using": "Používáte tarif ChatGPT",
+    "description": "Podporované požadavky na AI využívají váš limit ChatGPT nebo povolené kredity. Limity FreeLingo a hlasové služby jsou samostatné.",
+    "manage": "Spravovat využití",
+    "disconnect": "Odpojit ChatGPT",
+    "another": "Jiný účet nebo pracovní prostor",
+    "consent": "Povolte používání tarifu pro požadavky na AI.",
+    "limit": "Dosáhli jste limitu ChatGPT. Před dalším pokusem zkontrolujte využití.",
+    "reconnect": "Pro další požadavky na AI znovu připojte ChatGPT.",
+    "restricted": "Tento účet nebo pracovní prostor zde nemůže používat tarif ChatGPT.",
+    "denied": "Přihlášení bylo zrušeno. Žádný účet nebyl připojen.",
+    "revocation": "Místní odpojení proběhlo. Potvrďte odpojení v nastavení ChatGPT.",
+    "origin": "Pro připojení otevřete FreeLingo na localhost nebo na nastavené adrese."
+  },
   "common": {
     "submissionUnknown": "Výsledek se nepodařilo potvrdit. Akce už mohla být dokončena, proto ji neopakujte.",
     "yes": "Ano",

@@ -406,6 +406,22 @@
       "zh-CN": "你好！"
     }
   },
+  "chatgpt": {
+    "connect": "连接 ChatGPT",
+    "continue": "使用 ChatGPT 继续",
+    "using": "正在使用 ChatGPT 套餐",
+    "description": "符合条件的 AI 请求会使用你的 ChatGPT 额度或已授权的点数。FreeLingo 的使用限制和语音服务单独计算。",
+    "manage": "管理用量",
+    "disconnect": "断开 ChatGPT 连接",
+    "another": "其他账户或工作区",
+    "consent": "请授权使用套餐来处理 AI 请求。",
+    "limit": "已达到 ChatGPT 用量上限。请先查看用量再重试。",
+    "reconnect": "请重新连接 ChatGPT 以恢复 AI 请求。",
+    "restricted": "此账户或工作区无法在此使用 ChatGPT 套餐。",
+    "denied": "已取消登录，未连接账户。",
+    "revocation": "已在本地断开连接。请前往 ChatGPT 设置确认断开连接。",
+    "origin": "请通过 localhost 或配置的应用地址打开 FreeLingo 以连接。"
+  },
   "common": {
     "submissionUnknown": "无法确认操作结果。操作可能已经完成，请勿重复执行。",
     "yes": "是",

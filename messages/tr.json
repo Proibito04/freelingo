@@ -406,6 +406,22 @@
       "zh-CN": "你好！"
     }
   },
+  "chatgpt": {
+    "connect": "ChatGPT’yi bağla",
+    "continue": "ChatGPT ile devam et",
+    "using": "ChatGPT planı kullanılıyor",
+    "description": "Uygun yapay zekâ isteklerinde ChatGPT kotanız veya izin verdiğiniz krediler kullanılır. FreeLingo sınırları ve ses hizmetleri ayrıdır.",
+    "manage": "Kullanımı yönet",
+    "disconnect": "ChatGPT bağlantısını kes",
+    "another": "Başka hesap veya çalışma alanı",
+    "consent": "Yapay zekâ istekleri için plan kullanımına izin verin.",
+    "limit": "ChatGPT sınırına ulaşıldı. Tekrar denemeden önce kullanımı kontrol edin.",
+    "reconnect": "Yapay zekâ isteklerine devam etmek için ChatGPT’yi yeniden bağlayın.",
+    "restricted": "Bu hesap veya çalışma alanı ChatGPT planını burada kullanamaz.",
+    "denied": "Giriş iptal edildi. Hesap bağlanmadı.",
+    "revocation": "Yerel bağlantı kesildi. ChatGPT ayarlarından bağlantının kesildiğini doğrulayın.",
+    "origin": "Bağlanmak için FreeLingo’yu localhost veya yapılandırılan adreste açın."
+  },
   "common": {
     "submissionUnknown": "Sonucu doğrulayamadık. İşlem tamamlanmış olabilir; lütfen aynı işlemi tekrarlamayın.",
     "yes": "Evet",

@@ -25,6 +25,7 @@ import {
 import LanguageSwitcher from '@/components/LanguageSwitcher'
 import { AuthAvatarImage } from '@/components/AuthAvatarImage'
 import { MarketingEmailSection } from '@/components/settings/MarketingEmailSection'
+import { ChatGPTPlan } from '@/components/settings/ChatGPTPlan'
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -203,6 +204,7 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
   ])
   const stripeEnabled = useConfigStore((s) => s.stripeEnabled)
   const configLoaded = useConfigStore((s) => s.loaded)
+  const chatgptEnabled = useConfigStore((s) => s.chatgptEnabled)
   const showPremiumBadge = stripeEnabled && !isSubscribed(user, stripeEnabled)
   const showPremiumAction = configLoaded && !!user && showPremiumBadge
   const { trialDaysLeft } = useTrialStatus()
@@ -639,6 +641,12 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
         {/* Email verification banner */}
         {user.is_verified === false && (
           <VerificationBanner key={`${sessionVersion}:${user.id}`} />
+        )}
+        {chatgptEnabled && pathname !== '/settings/account' && (
+          <ChatGPTPlan
+            compact
+            key={`${sessionVersion}:${user.id}:${pathname}`}
+          />
         )}
         <PageLoadingViewport>{children}</PageLoadingViewport>
       </main>
