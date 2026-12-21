@@ -43,6 +43,15 @@
   /* FreeLingo accent tokens */
   --color-fl-accent: var(--fl-accent);
   --color-fl-accent-fg: var(--fl-accent-fg);
+  /* Grammar roles in lesson visuals. Always pair them with a text label. */
+  --color-fl-role-subject: var(--fl-role-subject);
+  --color-fl-role-subject-bg: var(--fl-role-subject-bg);
+  --color-fl-role-auxiliary: var(--fl-role-auxiliary);
+  --color-fl-role-auxiliary-bg: var(--fl-role-auxiliary-bg);
+  --color-fl-role-verb: var(--fl-role-verb);
+  --color-fl-role-verb-bg: var(--fl-role-verb-bg);
+  --color-fl-role-negation: var(--fl-role-negation);
+  --color-fl-role-negation-bg: var(--fl-role-negation-bg);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -102,6 +111,14 @@
   --fl-warning: #fbbf24;
   --fl-accent: #75b7c5;
   --fl-accent-fg: #0a0a0a;
+  --fl-role-subject: #f2c67d;
+  --fl-role-subject-bg: #3b2d13;
+  --fl-role-auxiliary: #93d3e1;
+  --fl-role-auxiliary-bg: #173a45;
+  --fl-role-verb: #cab5f3;
+  --fl-role-verb-bg: #312650;
+  --fl-role-negation: #ffa29e;
+  --fl-role-negation-bg: #471f20;
   /* shadcn tokens */
   --background: var(--fl-bg);
   --foreground: #f5f5f5;
@@ -364,6 +381,14 @@ html[data-theme='light'] {
   --fl-warning: #92400e;
   --fl-accent: #286779;
   --fl-accent-fg: #ffffff;
+  --fl-role-subject: #7a4a00;
+  --fl-role-subject-bg: #fbecd0;
+  --fl-role-auxiliary: #1d5363;
+  --fl-role-auxiliary-bg: #d0e6ec;
+  --fl-role-verb: #55378a;
+  --fl-role-verb-bg: #e9e1f6;
+  --fl-role-negation: #a32626;
+  --fl-role-negation-bg: #fbdedd;
   /* shadcn token overrides (light) */
   --background: var(--fl-bg);
   --foreground: #0a0a0a;

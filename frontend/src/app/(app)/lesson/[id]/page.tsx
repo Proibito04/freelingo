@@ -22,6 +22,10 @@ import { VoiceRecorder } from '@/components/ui/VoiceRecorder'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { LessonVoicePracticeButton } from '@/components/lesson/LessonVoicePracticeButton'
 import { QuestionTranslation } from '@/components/lesson/QuestionTranslation'
+import {
+  LessonVisuals,
+  type VisualSection,
+} from '@/components/lesson/LessonVisuals'
 import { WordTooltip, useWordSave } from '@/components/ui/WordTooltip'
 import { PageLoading } from '@/components/ui/page-loading'
 import { FreemiumQuotaBanner } from '@/components/billing/FreemiumQuotaBanner'
@@ -701,6 +705,8 @@ function LessonContent() {
     lessonTargetLanguage ?? activeLanguage?.code ?? 'en-GB'
   const explanation = lesson?.content?.explanation as
     Record<string, unknown> | undefined
+  const visualSections = lesson?.content?.visual_sections as
+    VisualSection[] | null | undefined
   const nativeExplanation = lesson?.content?.native_explanation as
     Record<string, unknown> | undefined
 
@@ -759,12 +765,12 @@ function LessonContent() {
               {lesson?.title}
             </p>
             {explanation && (
-              <div className="mt-4 max-w-[70ch] space-y-3">
+              <div className="mt-4 space-y-3">
                 {explanation.text != null && (
                   <TargetLanguageText
                     as="p"
                     languageCode={targetLanguageCode}
-                    className="text-fl-muted-1 word-selectable cursor-text select-text"
+                    className="text-fl-muted-1 word-selectable max-w-[70ch] cursor-text select-text"
                     onPointerUp={() =>
                       handleTextSelection(
                         String(explanation.text),
@@ -775,8 +781,22 @@ function LessonContent() {
                     {String(explanation.text)}
                   </TargetLanguageText>
                 )}
+                {Array.isArray(visualSections) && visualSections.length > 0 && (
+                  <div className="py-2">
+                    <LessonVisuals
+                      sections={visualSections}
+                      languageCode={targetLanguageCode}
+                      onSelectText={(sentence) =>
+                        handleTextSelection(
+                          sentence,
+                          lesson?.cefr_level ?? 'B1'
+                        )
+                      }
+                    />
+                  </div>
+                )}
                 {(explanation.key_points as string[])?.length > 0 && (
-                  <ul className="border-fl-border space-y-1 border-t pt-3">
+                  <ul className="border-fl-border max-w-[70ch] space-y-1 border-t pt-3">
                     {(explanation.key_points as string[]).map((kp, i) => (
                       <li key={i} className="text-fl-muted-1">
                         <span className="text-fl-muted-2 mr-2">·</span>
@@ -789,7 +809,7 @@ function LessonContent() {
                 )}
                 {(explanation.examples as { sentence: string; note: string }[])
                   ?.length > 0 && (
-                  <div className="border-fl-border space-y-2 border-t pt-3">
+                  <div className="border-fl-border max-w-[70ch] space-y-2 border-t pt-3">
                     <p className="text-fl-label text-fl-muted-3 font-mono tracking-widest uppercase">
                       {t('examples')}
                     </p>

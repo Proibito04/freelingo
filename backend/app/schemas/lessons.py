@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal, Self
+from typing import Any, Literal, Self
 
 from pydantic import BaseModel, Field, field_serializer, field_validator, model_validator
 
+from app.schemas.lesson_visuals import VisualSection, usable_visual_sections
 from app.utils.lesson_exercises import valid_listening_content, valid_question_translation
 
 
@@ -67,10 +68,16 @@ class LessonContent(BaseModel):
     cefr_level: str
     explanation: dict
     native_explanation: dict | None = None
+    visual_sections: list[VisualSection] | None = None
     exercises: list[ExerciseContent]
     vocabulary: list[LessonVocabularyItem] | None = None
     grammar_refs: list[str] = []
     unit_id: str | None = None
+
+    @field_validator("visual_sections", mode="before")
+    @classmethod
+    def keep_usable_visual_sections(cls, value: Any) -> list[VisualSection] | None:
+        return usable_visual_sections(value)
 
     @model_validator(mode="after")
     def require_listening_exercise(self) -> Self:

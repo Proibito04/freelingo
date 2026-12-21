@@ -164,6 +164,82 @@ Question translation rules:
 """
 
 
+VISUAL_SECTION_RULES = """
+VISUAL SECTIONS RULES:
+"visual_sections" is the part of the explanation that the app draws as diagrams and coloured
+sentences. You return only data, never images, HTML, or Markdown. Learners read a drawing faster than
+a paragraph, so show a form, an order of events, or a contrast in a block instead of describing it.
+
+- Grammar and review lessons: 1-3 sections with 2-6 blocks in total. For these lessons the paradigm
+  and the contrast asked for in LESSON TYPE FOCUS belong in the blocks.
+- Every other lesson type: only where a block really replaces an explanation; otherwise return [].
+- When visual_sections is not empty, keep explanation.text short: 2-3 sentences that introduce the
+  topic, plus any text or model that LESSON TYPE FOCUS asks for. Do not repeat the blocks in it.
+- explanation.key_points and explanation.examples are still required and must state the essential
+  rules without depending on a drawing. Reuse the sentences of explanation.examples in the blocks.
+- native_explanation.text, when present, must also explain in the student's native language what the
+  visual sections teach.
+- All text in visual_sections is in the target language, at or below the lesson's CEFR level. Keep
+  it very short: labels of 1-3 words, notes of one sentence.
+- Never quote, paraphrase, or reveal a listening_text or the answer to an exercise.
+- Choose the block that fits the grammar. Never invent a timeline for something unrelated to time.
+
+A section: {"heading": "[name of the structure, or null]", "text": "[one or two sentences on when to
+use it, or null]", "blocks": [one or more of the blocks below]}
+
+Roles, the same everywhere: "subject", "auxiliary" (auxiliary verbs and the fixed words of the
+structure being taught), "verb" (main verb or predicate), "negation", "other" (everything else).
+
+"highlights" marks words inside a sentence: [{"text": "[words copied exactly from the sentence]",
+"role": "[role]"}]. Mark only what the lesson teaches, not every word.
+
+1. sentence_anatomy — one sentence cut into labelled parts, in up to 4 forms (for example
+   affirmative, negative, question). "parts" must contain EVERY word and punctuation mark of
+   "sentence", in order: joined together they must give exactly the same sentence. For languages
+   written without spaces, cut at natural word or particle boundaries. The English sentence below
+   only shows the format.
+{"type": "sentence_anatomy", "title": "[short title]", "forms": [
+  {"label": "[name of the form]", "sentence": "They had not finished the report.", "parts": [
+    {"text": "They", "role": "subject", "label": "[grammar term]"},
+    {"text": "had", "role": "auxiliary", "label": "[grammar term]"},
+    {"text": "not", "role": "negation", "label": "[grammar term]"},
+    {"text": "finished", "role": "verb", "label": "[grammar term]"},
+    {"text": "the report.", "role": "other", "label": "[grammar term]"}
+  ], "note": "[one sentence on what to notice in this form, or null]"}
+]}
+
+2. timeline — 2 or 3 moments from earliest to latest. Exactly one has status "now": the moment from
+   which the story or the speaker looks. Use "done" for what already happened and "planned" for what
+   is not certain yet. "link" is optional: 1-3 words for the arrow from "now" to that moment.
+{"type": "timeline", "title": "[short title]", "points": [
+  {"label": "[time]", "sentence": "[sentence]", "highlights": [], "caption": "[short comment, or null]",
+   "status": "done", "link": "[for example: looks back, or null]"}
+]}
+
+3. comparison — 2 or 3 similar sentences whose meaning changes. "events" is optional, only for
+   differences in time: at most 2 events on a scale from 1 (earliest) to 5 (latest). An event with
+   "end" lasts from "start" to "end"; with "end": null it is a single moment.
+{"type": "comparison", "title": "[short title]", "items": [
+  {"sentence": "[sentence]", "highlights": [], "meaning": "[what this one means]",
+   "events": [{"label": "[event]", "start": 2, "end": 5}, {"label": "[event]", "start": 4, "end": null}]}
+]}
+
+4. forms — endings, conjugations, irregular forms, articles, or cases, in up to 3 groups.
+{"type": "forms", "title": "[short title]", "groups": [
+  {"title": "[group]", "rows": [{"left": "[person or base form]", "right": "[form]",
+   "left_role": "subject", "right_role": "verb"}],
+   "example": {"sentence": "[sentence]", "highlights": []}}
+]}
+   "example" may be null.
+
+5. common_mistake — one typical error. In "wrong", highlight only the incorrect words.
+{"type": "common_mistake", "title": "[short title]",
+  "wrong": {"sentence": "[incorrect sentence]", "highlights": []},
+  "correct": {"sentence": "[corrected sentence]", "highlights": []},
+  "note": "[why, in one sentence, or null]"}
+"""
+
+
 LESSON_GENERATION_PROMPT = """
 You are an expert {target_language_name} teacher creating a structured lesson.
 
@@ -290,6 +366,8 @@ VOCABULARY RULES:
 - "note" is optional but should be helpful when there is a usage nuance, common mistake, register issue, or memory aid.
 - "reading" is optional. Use it only when a pronunciation guide, reading, or transliteration helps the learner; otherwise set it to null.
 
+{visual_section_rules}
+
 Return a JSON object using this exact schema:
 {{
   "lesson_type": "{lesson_type}",
@@ -322,6 +400,9 @@ Return a JSON object using this exact schema:
       {{"term": "[useful {target_language_name} word or phrase]", "meaning": "[meaning in {native_language_name}]", "note": "[optional study note in {native_language_name}]"}}
     ]
   }},
+  "visual_sections": [
+    {{"heading": "[structure or null]", "text": "[when to use it, or null]", "blocks": ["[block objects described in VISUAL SECTIONS RULES]"]}}
+  ],
   "exercises": [
     {{
       "type": "multiple_choice",
@@ -385,6 +466,7 @@ Before returning, verify:
 - If native_language_name is not "none", every exercise has native_explanation in {native_language_name}.
 - If native_language_name is not "none", every exercise has native_hint in {native_language_name}.
 - No native_hint reveals or literally includes the correct answer.
+- In every sentence_anatomy form, the parts joined together give exactly the sentence.
 - Every question_translation preserves blanks and quoted target-language text without solving the exercise.
 - The lesson matches its declared type "{lesson_type}" as described in LESSON TYPE FOCUS.
 - If previous lessons of the unit were listed, no example sentence, exercise sentence, or
@@ -603,6 +685,7 @@ def build_lesson_generation_prompt(
 ) -> str:
     return LESSON_GENERATION_PROMPT.format(
         question_translation_rules=QUESTION_TRANSLATION_RULES,
+        visual_section_rules=VISUAL_SECTION_RULES,
         lesson_type_guidance=build_lesson_type_guidance(lesson_type),
         grammar_exercise_ratio=build_grammar_exercise_ratio(lesson_type),
         previous_lessons_block=build_previous_lessons_block(previous_lessons_summary, lesson_type),
