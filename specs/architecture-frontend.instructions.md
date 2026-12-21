@@ -84,6 +84,10 @@ Ordinary JSON APIs use same-origin `/api` requests proxied by Next.js rewrites t
 SSE JSON frames. TTS and STT handlers proxy authenticated binary/multipart traffic and propagate
 cancellation where supported.
 
+The loopback `GET /api/chatgpt/callback` route passes OAuth fields to the backend without logging
+them and redirects to the approved account page with a short-lived ticket in the fragment.
+`ChatGPTPlan` clears the fragment and redeems the ticket through `apiFetch` once per attempt.
+
 The generic `/api/:path*` rewrite is a `fallback`, allowing static and dynamic Route Handlers to run
 first. Voice-preview and Phrasebook audio GET handlers share `lib/audio-proxy.ts` to accommodate
 on-demand synthesis beyond the rewrite's 30-second timeout. Their 60-second deadline covers response
@@ -100,8 +104,8 @@ The handler preserves `X-Real-IP` and `X-Forwarded-For` so the backend's IP-base
 identity. The trusted ingress must overwrite forwarding headers as specified in
 `rate-limiting.instructions.md`.
 
-WebSocket voice conversation connects from the browser to `/ws/conversation`; production routing must
-forward `/ws/*` to the backend.
+Browser voice uses `NEXT_PUBLIC_API_URL` for `/ws/conversation` or the current origin when empty.
+Same-origin deployments must forward `/ws/*` to the backend.
 
 ## Shared comprehension client
 
@@ -603,6 +607,9 @@ nor the shared app layout loads these aggregates. See [Admin analytics](admin-an
 
 Settings opens Account and privacy (`/settings/account`). Direct visits to `/settings` redirect
 there unless a legacy section anchor identifies another destination.
+
+When `chatgpt_enabled` is true, the app shell links to `/settings/account#chatgpt`. That page
+places the connection, usage and disconnect controls before the profile.
 
 - `/settings/account` (Account and privacy): access and profile, followed immediately by
   account-wide memories at `#memories`, then email preferences and legal documents at `#privacy`,

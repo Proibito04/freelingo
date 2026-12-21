@@ -124,6 +124,12 @@ values can differ through profile/admin updates and subscription activation rule
 Registration, session, billing, and Redis quota behavior is defined in `platform.instructions.md` and
 `subscriptions-freemium.instructions.md`; this document defines only their persisted fields.
 
+## ChatGPTConnection (`chatgpt_connections`)
+
+`user_id` is the primary key and references `users.id` with cascade deletion. `encrypted_profiles`
+contains separate registrations, the first-use flag and at most one rotating grant. Nullable
+`grant_id` identifies that grant across token renewals. A non-null `problem` suspends inference.
+
 ## RevenueCatWebhookReceipt (`revenuecat_webhook_receipts`)
 
 - `event_id` — varchar(255) primary key, supplied by RevenueCat and reused for retries.

@@ -14,6 +14,7 @@ COPY messages/ ./messages/
 # (deps stage generates them but COPY frontend/ . above overwrites public/vad from source)
 RUN node scripts/copy-vad-models.js
 ENV NEXT_TELEMETRY_DISABLED=1
+ARG NEXT_PUBLIC_API_URL
 RUN npm run build
 
 FROM node:26.13.1-alpine AS runner

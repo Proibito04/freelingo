@@ -29,10 +29,11 @@ services:
       retries: 5
 
   backend:
-    image: ghcr.io/artcc/freelingo-backend:latest
-    pull_policy: always
+    build: ./backend
     container_name: freelingo-backend
     restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"
     command: >
       sh -c "cd /tmp && PYTHONPATH=/app alembic -c /app/alembic.ini upgrade head && cd /app && uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers ${UVICORN_WORKERS:-4}"
     volumes:
@@ -48,6 +49,8 @@ services:
       RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
       AUDIO_STORAGE_PATH: ${AUDIO_STORAGE_PATH:-/data/audio}
       LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      CHATGPT_MODEL: ${CHATGPT_MODEL:-auto}
+      CHATGPT_CALLBACK_PORT: ${CHATGPT_CALLBACK_PORT:-3000}
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL}
       OLLAMA_MODEL: ${OLLAMA_MODEL}
       EXERCISE_GENERATION_TIMEOUT_SECONDS: ${EXERCISE_GENERATION_TIMEOUT_SECONDS:-600}
@@ -138,8 +141,11 @@ services:
         condition: service_healthy
 
   frontend:
-    image: ghcr.io/artcc/freelingo-frontend:latest
-    pull_policy: always
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-}
     container_name: freelingo-frontend
     restart: unless-stopped
     environment:
@@ -147,7 +153,7 @@ services:
       NEXT_PUBLIC_UMAMI_SCRIPT_URL: ${NEXT_PUBLIC_UMAMI_SCRIPT_URL:-}
       NEXT_PUBLIC_UMAMI_WEBSITE_ID: ${NEXT_PUBLIC_UMAMI_WEBSITE_ID:-}
     ports:
-      - "3000:3000"
+      - "127.0.0.1:${CHATGPT_CALLBACK_PORT:-3000}:3000"
     depends_on:
       - backend
 

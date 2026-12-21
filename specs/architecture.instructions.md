@@ -59,6 +59,9 @@ Frontend middleware and runtime flags are navigation and presentation aids. Back
 load the authenticated user, enforce role/access policy, verify ownership, and remain authoritative.
 The complete session contract is in `platform.instructions.md`.
 
+The optional ChatGPT connection belongs to the authenticated user across languages. It authorizes
+LLM usage only. FreeLingo still enforces its own sessions, entitlements and quotas.
+
 ## Core learning flow
 
 Registration creates an authenticated account. Onboarding selects a target language and optional

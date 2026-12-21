@@ -48,8 +48,10 @@ the secret out of shell history. The account names map to these environment vari
 - `redis`: `REDIS_PASSWORD`.
 - `secretkey`: `SECRET_KEY`, the application's JWT signing secret.
 
-`run-dev.sh` loads the `gemini`, `openai`, `postgres`, `redis`, and `secretkey` entries automatically and
-requires all five. Anthropic and DeepSeek have commented exports and entries in
+`run-dev.sh` requires `postgres`, `redis` and `secretkey`. It also requires `gemini` or `openai` when
+a selected provider uses that API. The default development speech services require `openai`.
+For the LLM, [connect your ChatGPT plan](README.md#sign-in-with-chatgpt) after onboarding.
+Anthropic and DeepSeek have commented exports and entries in
 `required_vars`; uncomment both lines for each provider you enable. The script loads its key from
 Keychain and checks that it is present before starting Compose. Select the active providers in
 `.env.dev` and keep secret values out of that file.

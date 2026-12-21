@@ -414,6 +414,22 @@
       "zh-CN": "你好！"
     }
   },
+  "chatgpt": {
+    "connect": "Yhdistä ChatGPT",
+    "continue": "Jatka ChatGPT:llä",
+    "using": "ChatGPT-tilaus käytössä",
+    "description": "Soveltuvat tekoälypyynnöt käyttävät ChatGPT-kiintiötäsi tai sallittuja krediittejä. FreeLingon rajat ja puhepalvelut ovat erillisiä.",
+    "manage": "Hallitse käyttöä",
+    "disconnect": "Katkaise ChatGPT-yhteys",
+    "another": "Toinen tili tai työtila",
+    "consent": "Salli tilauksen käyttö tekoälypyyntöihin.",
+    "limit": "ChatGPT-käyttöraja on saavutettu. Tarkista käyttö ennen uutta yritystä.",
+    "reconnect": "Jatka tekoälypyyntöjä yhdistämällä ChatGPT uudelleen.",
+    "restricted": "Tämä tili tai työtila ei voi käyttää ChatGPT-tilausta täällä.",
+    "denied": "Kirjautuminen peruutettiin. Tiliä ei yhdistetty.",
+    "revocation": "Yhteys katkaistiin paikallisesti. Vahvista katkaisu ChatGPT:n asetuksissa.",
+    "origin": "Avaa FreeLingo localhost-osoitteessa tai määritetyssä sovelluksen osoitteessa."
+  },
   "common": {
     "submissionUnknown": "Emme voineet vahvistaa tulosta. Toiminto on saattanut jo valmistua, joten älä toista sitä.",
     "yes": "Kyllä",

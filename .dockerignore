@@ -1,0 +1,9 @@
+# Frontend builds need source and translation catalogs only.
+*
+!frontend/
+!messages/
+frontend/node_modules
+frontend/.next
+frontend/.env*
+frontend/coverage
+frontend/*.tsbuildinfo

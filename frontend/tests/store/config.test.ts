@@ -9,6 +9,7 @@ describe('useConfigStore', () => {
     useConfigStore.setState({
       analyticsEnabled: false,
       allowRegistration: false,
+      chatgptEnabled: false,
       stripeEnabled: false,
       stripeTrialDays: 0,
       freemiumTrialEnabled: true,
@@ -34,6 +35,7 @@ describe('useConfigStore', () => {
         JSON.stringify({
           analytics_enabled: true,
           allow_registration: true,
+          chatgpt_enabled: true,
           stripe_enabled: true,
           stripe_trial_days: 14,
           tts_provider: 'openai',
@@ -52,6 +54,7 @@ describe('useConfigStore', () => {
     )
 
     await useConfigStore.getState().load()
+    expect(useConfigStore.getState().chatgptEnabled).toBe(true)
 
     expect(useConfigStore.getState().allowRegistration).toBe(true)
     expect(useConfigStore.getState().analyticsEnabled).toBe(true)

@@ -414,6 +414,22 @@
       "zh-CN": "你好！"
     }
   },
+  "chatgpt": {
+    "connect": "Collega ChatGPT",
+    "continue": "Continua con ChatGPT",
+    "using": "Piano ChatGPT in uso",
+    "description": "Le richieste IA idonee usano la quota del piano ChatGPT o i crediti autorizzati. I limiti di FreeLingo e i servizi vocali sono separati.",
+    "manage": "Gestisci utilizzo",
+    "disconnect": "Scollega ChatGPT",
+    "another": "Altro account o spazio di lavoro",
+    "consent": "Autorizza l’uso del piano per attivare le richieste IA.",
+    "limit": "Limite di ChatGPT raggiunto. Controlla l’utilizzo prima di riprovare.",
+    "reconnect": "Ricollega ChatGPT per riprendere le richieste IA.",
+    "restricted": "Questo account o spazio di lavoro non può usare il piano ChatGPT qui.",
+    "denied": "Accesso annullato. Nessun collegamento effettuato.",
+    "revocation": "Disconnessione locale completata. Confermala nelle impostazioni di ChatGPT.",
+    "origin": "Apri FreeLingo su localhost o all’indirizzo configurato per collegarti."
+  },
   "common": {
     "submissionUnknown": "Non è stato possibile confermare il risultato. L’azione potrebbe essere già stata completata: non ripeterla.",
     "yes": "Sì",

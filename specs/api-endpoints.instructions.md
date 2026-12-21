@@ -57,6 +57,23 @@ of truth.
 
 ---
 
+## ChatGPT — `/api/chatgpt`
+
+Public `GET /api/config` reports `chatgpt_enabled`. These routes return 404 outside ChatGPT mode.
+All require the current user except callback staging. See `rate-limiting.instructions.md`.
+
+- `GET /api/chatgpt` returns the user's account labels, active ID, model and any connection problem.
+- `POST /authorize` accepts an allowed `origin` and optional saved `account_id`, sets an HttpOnly
+  attempt cookie and returns the OpenAI authorization URL. The attempt expires in ten minutes.
+- `POST /callback` consumes the loopback redirect's `state` once and stages `code` and `client_id`
+  or handles `error`. It returns an account-page location with a two-minute ticket or failure marker.
+- `POST /complete` consumes `ticket` with the original user and cookie, returning status and
+  `welcome`. An expired first registration code can return one fresh authorization URL.
+- `POST /resume` clears an active usage-limit pause without generating a request.
+- `DELETE /api/chatgpt` disconnects the active grant and returns status with revocation confirmation.
+
+---
+
 ## Freemium — `/api/freemium`
 
 - **GET `/status`** — Rate limit: 60/min. Auth: get_current_user. Returns a flat response with `trial_active`, `trial_ends_at`, `chat_remaining`, `chat_limit`, `lessons_remaining`, `lessons_limit`, `listening_remaining`, `listening_limit`, `reading_remaining`, `reading_limit`, `games_remaining`, `games_limit`, `grammar_practice_remaining`, `grammar_practice_limit`, `situations_remaining`, `situations_limit`, `voice_remaining_seconds`, and `voice_limit_seconds`. Games and Grammar Practice use separate durable PostgreSQL admissions; other counters use Redis. A configured freemium feature limit of `0` blocks new free usage. The endpoint still reports configured values when Stripe is disabled; subscription enforcement decides whether they apply.

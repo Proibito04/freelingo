@@ -32,6 +32,12 @@ offer assessment rather than inventing a plan or silently selecting another lang
 
 ## Authentication and session
 
+With `LLM_PROVIDER=chatgpt`, a signed-in learner can connect a ChatGPT account after onboarding.
+Returning from OpenAI restores the existing FreeLingo session before redeeming a single-use ticket.
+The backend requires the initiating user and browser proof. FreeLingo logout leaves the saved
+connection available to that user. Disconnecting ChatGPT revokes its renewable session and clears
+local inference credentials. See `services.instructions.md`.
+
 Public registration is controlled by `ALLOW_REGISTRATION`. A valid single-use invitation bypasses a
 closed public-registration gate. The public config flag `allow_registration` reflects this setting.
 When false, public signup actions lead to Login or are hidden, and `/register` without a nonempty

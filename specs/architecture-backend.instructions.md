@@ -161,6 +161,11 @@ PostgreSQL stores account and learning data. Redis stores expiring operational d
 tokens, invitations, rate-limit counters, quotas, and generation locks. Generated media and avatars
 use configured filesystem paths mounted by Docker.
 
+For ChatGPT, Redis retains the installation ID and expiring OAuth attempts. PostgreSQL holds each
+user's encrypted registrations and active grant. HTTP dependencies and the voice router bind a
+specific grant to a request or session, including streamed and background work. The adapter checks
+that grant again before each provider request. See `services.instructions.md`.
+
 Foreign-key `ondelete`, nullable provenance, and uniqueness constraints are part of the data contract.
 Deletion services must preserve global account state and remove only the language- or resource-owned
 state defined by those relationships.

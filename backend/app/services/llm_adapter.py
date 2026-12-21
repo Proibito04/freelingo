@@ -11,11 +11,13 @@ from typing import Any
 import anthropic as _anthropic
 import httpx2
 from anthropic._base_client import build_headers as build_anthropic_headers
-from openai import APITimeoutError, AsyncOpenAI
+from openai import APIError, APIStatusError, APITimeoutError, AsyncOpenAI
 from pydantic import BaseModel
 
 from app.core.app_logger import get_logger
 from app.core.config import settings
+from app.services import chatgpt
+from app.services.chatgpt_oauth import RESOURCE, plan_problem
 from app.services.prompts.common import (
     ANTHROPIC_SYSTEM_ONLY_TRIGGER,
     JSON_ONLY_INSTRUCTION,
@@ -27,6 +29,7 @@ logger = get_logger(__name__)
 MAX_RETRIES = 2
 RETRY_DELAY_SECONDS = 2
 REQUEST_TIMEOUT = 120.0
+RESPONSES_PROVIDERS = {"openai", "chatgpt"}
 
 MAX_CONTEXT_TOKENS = {
     "openai": 128000,
@@ -46,6 +49,29 @@ class LLMTimeoutError(LLMError):
 
 class LLMUnavailableError(LLMError):
     pass
+
+
+class ChatGPTPlanError(LLMUnavailableError):
+    """Replaying the turn (including without tools) cannot fix a plan error."""
+
+
+async def _check_plan_error(
+    owner: chatgpt.InferenceOwner,
+    error: object,
+    status: int | None = None,
+) -> None:
+    code = getattr(error, "code", None) or ""
+    param = getattr(error, "param", None) or ""
+    if code == "subscription_sharing_unsupported_capability" and (
+        param.startswith("tools") or param == "parallel_tool_calls"
+    ):
+        raise LLMToolsUnsupportedError("ChatGPT does not support tools for this request")
+    problem = plan_problem(code, status)
+    if problem:
+        await chatgpt.pause(owner, problem)
+        raise ChatGPTPlanError(f"ChatGPT plan: {problem}") from None
+    if status in {400, 404, 422, 429} or code.startswith("subscription_sharing_"):
+        raise ChatGPTPlanError("ChatGPT plan request was not accepted")
 
 
 class LLMResponseError(LLMError):
@@ -133,7 +159,9 @@ class LLMStreamReset:
 ToolExecutor = Callable[[LLMToolCall], Awaitable[LLMToolResult]]
 
 
-async def _safe_stream_events(stream: object, provider: str) -> AsyncGenerator:
+async def _safe_stream_events(
+    stream: object, provider: str, owner: chatgpt.InferenceOwner | None = None
+) -> AsyncGenerator:
     """Normalize exceptions raised after a provider stream has started."""
     try:
         async for event in stream:  # type: ignore[union-attr]
@@ -156,6 +184,9 @@ async def _safe_stream_events(stream: object, provider: str) -> AsyncGenerator:
             raise LLMToolsUnsupportedError(f"{provider} does not support tools") from exc
         raise LLMError(f"{provider} streaming error: {exc}") from exc
     except Exception as exc:
+        if owner and isinstance(exc, APIError):
+            await _check_plan_error(owner, exc, getattr(exc, "status_code", None))
+            raise LLMUnavailableError("ChatGPT stream failed") from None
         if _is_tools_unsupported_error(exc):
             raise LLMToolsUnsupportedError(f"{provider} does not support tools") from exc
         message = str(exc)
@@ -236,15 +267,22 @@ def _check_openai_response(response: object) -> None:
 class OpenAIResponsesStream(LLMStream):
     """Expose only visible text; keep native output local to this request's tool round."""
 
-    def __init__(self, stream: object, *, tools_requested: bool = False) -> None:
+    def __init__(
+        self,
+        stream: object,
+        *,
+        tools_requested: bool = False,
+        owner: chatgpt.InferenceOwner | None = None,
+    ) -> None:
         super().__init__(stream)
         self.output: list[dict] = []
         self._tools_requested = tools_requested
+        self._owner = owner
 
     async def _iterate(self):
         text_emitted = False
         try:
-            async for event in _safe_stream_events(self._stream, "openai"):
+            async for event in _safe_stream_events(self._stream, "openai", self._owner):
                 event_type = getattr(event, "type", "")
                 if event_type == "response.output_text.delta":
                     text = event.delta
@@ -262,6 +300,8 @@ class OpenAIResponsesStream(LLMStream):
                         self.prompt_tokens = usage.input_tokens
                         self.completion_tokens = usage.output_tokens
                         self.total_tokens = usage.total_tokens
+                    if self._owner and event_type == "response.failed":
+                        await _check_plan_error(self._owner, response.error)
                     _check_openai_response(response)
                     self.output = [item.model_dump(exclude_none=True) for item in response.output]
                     has_calls = any(item["type"] == "function_call" for item in self.output)
@@ -271,6 +311,8 @@ class OpenAIResponsesStream(LLMStream):
                         raise LLMResponseError("LLM returned empty response")
                     return
                 elif event_type == "error":
+                    if self._owner:
+                        await _check_plan_error(self._owner, event)
                     if getattr(event, "code", None) == "rate_limit_exceeded":
                         raise LLMUnavailableError("openai rate limit exceeded")
                     message = getattr(event, "message", "OpenAI stream error")
@@ -339,7 +381,7 @@ class LLMToolStream(LLMStream):
     async def _provider_text_and_calls(
         self, stream: object, *, collect_calls: bool
     ) -> AsyncGenerator[str]:
-        if self._adapter.provider == "openai":
+        if self._adapter.provider in RESPONSES_PROVIDERS:
             try:
                 async with aclosing(stream.__aiter__()) as parts:
                     async for text in parts:
@@ -516,6 +558,8 @@ class LLMToolStream(LLMStream):
                 async for text in fallback_parts:
                     yield text
             return
+        except ChatGPTPlanError:
+            raise
         except LLMError as exc:
             if visible_text_emitted:
                 logger.warning(
@@ -576,7 +620,9 @@ class LLMToolStream(LLMStream):
             initial_text,
             self.tool_calls,
             self.tool_results,
-            response_output=self._stream.output if self._adapter.provider == "openai" else None,
+            response_output=(
+                self._stream.output if self._adapter.provider in RESPONSES_PROVIDERS else None
+            ),
         )
         try:
             continuation = await self._adapter._call_with_retry(
@@ -591,6 +637,8 @@ class LLMToolStream(LLMStream):
                 async for text in continuation_parts:
                     visible_text_emitted = True
                     yield text
+        except ChatGPTPlanError:
+            raise
         except LLMError as exc:
             if visible_text_emitted:
                 logger.info(
@@ -650,7 +698,7 @@ class LLMAdapter:
             headers, _ = build_anthropic_headers(client.default_headers, client._custom_headers)
         else:
             client = self.client
-            if self.provider in {"ollama", "deepseek"}:
+            if self.provider in {"ollama", "deepseek", "chatgpt"}:
                 return
             headers = {
                 name.lower(): value
@@ -683,6 +731,12 @@ class LLMAdapter:
             # The SDK checks static keys before loading OPENAI_CUSTOM_HEADERS.
             # initialize() checks the resulting inference headers instead.
             return AsyncOpenAI(api_key=self._settings.OPENAI_API_KEY, _enforce_credentials=False)
+        if self.provider == "chatgpt":
+            # Share only the transport. Each request gets an isolated credential
+            # and the official endpoint, regardless of API-key provider settings.
+            return _CompatibleChatClient(
+                base_url=RESOURCE, api_key="", max_retries=0, _enforce_credentials=False
+            )
         if self.provider == "deepseek":
             api_key = self._settings.DEEPSEEK_API_KEY.strip()
             if not api_key:
@@ -713,6 +767,8 @@ class LLMAdapter:
         for attempt in range(max_retries + 1):
             try:
                 return await fn(*args, **kwargs)
+            except ChatGPTPlanError:
+                raise
             except LLMError as e:
                 if tools_requested and _is_tools_unsupported_error(e):
                     raise LLMToolsUnsupportedError(f"{self.provider} does not support tools") from e
@@ -779,6 +835,8 @@ class LLMAdapter:
             )
             tools_unsupported = True
             using_fallback = True
+        except ChatGPTPlanError:
+            raise
         except LLMError as exc:
             if not tools:
                 raise
@@ -810,7 +868,7 @@ class LLMAdapter:
             )
         if self.provider == "anthropic":
             return AnthropicLLMStream(result)
-        if self.provider == "openai":
+        if self.provider in RESPONSES_PROVIDERS:
             return result
         return LLMStream(result)
 
@@ -830,7 +888,7 @@ class LLMAdapter:
                 )
             return await self._anthropic_chat(messages, stream, tools)
 
-        if self.provider == "openai":
+        if self.provider in RESPONSES_PROVIDERS:
             return await self._openai_responses(
                 messages,
                 stream,
@@ -895,7 +953,7 @@ class LLMAdapter:
         sdk_max_retries: int | None,
     ):
         extra: dict = {}
-        if settings.OPENAI_REASONING_EFFORT:
+        if self.provider == "openai" and settings.OPENAI_REASONING_EFFORT:
             extra["reasoning"] = {"effort": settings.OPENAI_REASONING_EFFORT}
         if tools:
             extra["tools"] = [
@@ -912,19 +970,53 @@ class LLMAdapter:
             extra["parallel_tool_calls"] = False
 
         client = self.client
-        if sdk_max_retries is not None:
+        model = self.model
+        owner = None
+        if self.provider == "chatgpt":
+            owner = chatgpt.current_owner.get()
+            if not owner:
+                raise ChatGPTPlanError("Connect your ChatGPT plan in account settings")
+            try:
+                token, model = await chatgpt.credentials(owner, model)
+            except chatgpt.ChatGPTError as exc:
+                raise ChatGPTPlanError(f"ChatGPT plan: {exc}") from None
+            client = client.with_options(api_key=token)
+            messages = [
+                {**item, "role": "developer"} if item.get("role") == "system" else item
+                for item in messages
+            ]
+            if tools:
+                extra["tools"] = [
+                    {
+                        "type": "namespace",
+                        "name": "freelingo",
+                        "description": "Lingu's FreeLingo tools",
+                        "tools": extra["tools"],
+                    }
+                ]
+        elif sdk_max_retries is not None:
             client = client.with_options(max_retries=sdk_max_retries, _enforce_credentials=False)
-        response = await client.responses.create(
-            model=self.model,
-            input=messages,
-            stream=stream,
-            store=False,
-            include=["reasoning.encrypted_content"],
-            timeout=request_timeout,
-            **extra,
-        )
-        if stream:
-            return OpenAIResponsesStream(response, tools_requested=bool(tools))
+        try:
+            response = await client.responses.create(
+                model=model,
+                input=messages,
+                stream=stream or owner is not None,
+                store=False,
+                include=["reasoning.encrypted_content"],
+                timeout=request_timeout,
+                **extra,
+            )
+        except APIStatusError as exc:
+            if not owner:
+                raise
+            await _check_plan_error(owner, exc, exc.status_code)
+            raise LLMUnavailableError("ChatGPT request failed") from None
+        if stream or owner:
+            wrapped = OpenAIResponsesStream(response, tools_requested=bool(tools), owner=owner)
+            if stream:
+                return wrapped
+            # Plan usage is stream-only, even for JSON generation and repair.
+            return "".join([text async for text in wrapped])
         _check_openai_response(response)
         content = response.output_text
         if not content:
@@ -996,6 +1088,8 @@ class LLMAdapter:
                     .strip()
                 )
                 return schema.model_validate(json.loads(cleaned2))
+            except ChatGPTPlanError:
+                raise
             except Exception as e2:
                 if deadline is not None and isinstance(e2, LLMError):
                     raise
@@ -1013,7 +1107,7 @@ class LLMAdapter:
         *,
         response_output: list[dict] | None = None,
     ) -> list[dict]:
-        if self.provider == "openai":
+        if self.provider in RESPONSES_PROVIDERS:
             # Replay all native items (including encrypted reasoning) with store=False.
             # This state belongs to the stream, never to the shared adapter instance.
             return (

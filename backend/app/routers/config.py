@@ -46,6 +46,7 @@ async def get_config(
     return {
         "analytics_enabled": analytics_service.enabled,
         "allow_registration": settings.ALLOW_REGISTRATION,
+        "chatgpt_enabled": settings.LLM_PROVIDER == "chatgpt",
         "stripe_enabled": settings.STRIPE_ENABLED,
         "stripe_trial_days": settings.STRIPE_TRIAL_DAYS,
         "freemium_trial_enabled": settings.FREEMIUM_TRIAL_ENABLED,

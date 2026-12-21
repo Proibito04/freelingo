@@ -414,6 +414,22 @@
       "zh-CN": "你好！"
     }
   },
+  "chatgpt": {
+    "connect": "Forbind ChatGPT",
+    "continue": "Fortsæt med ChatGPT",
+    "using": "Bruger ChatGPT-abonnement",
+    "description": "Kvalificerede AI-anmodninger bruger din ChatGPT-kvote eller godkendte kreditter. FreeLingos grænser og taletjenester er separate.",
+    "manage": "Administrer forbrug",
+    "disconnect": "Afbryd ChatGPT",
+    "another": "En anden konto eller et andet arbejdsområde",
+    "consent": "Tillad brug af abonnementet til AI-anmodninger.",
+    "limit": "ChatGPT-grænsen er nået. Tjek forbruget, før du prøver igen.",
+    "reconnect": "Forbind ChatGPT igen for at genoptage AI-anmodninger.",
+    "restricted": "Denne konto eller dette arbejdsområde kan ikke bruge sit ChatGPT-abonnement her.",
+    "denied": "Login annulleret. Ingen konto forbundet.",
+    "revocation": "Forbindelsen er afbrudt lokalt. Bekræft det i ChatGPT-indstillingerne.",
+    "origin": "Åbn FreeLingo på localhost eller den konfigurerede adresse for at oprette forbindelse."
+  },
   "common": {
     "submissionUnknown": "Vi kunne ikke bekræfte resultatet. Handlingen kan allerede være gennemført, så gentag den ikke.",
     "yes": "Ja",

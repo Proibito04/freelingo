@@ -11,10 +11,9 @@ applyTo: "docker-compose*.yml, .env.example, .env.dev, backend/Dockerfile, front
 
 - `postgres`: PostgreSQL 16 with authenticated health check.
 - `redis`: Redis 7 with password and authenticated health check.
-- `backend`: published FreeLingo image; waits for PostgreSQL and Redis, applies existing Alembic
-  revisions, then starts Uvicorn.
-- `frontend`: published FreeLingo image; its `ports` mapping exposes HTTP and private `BACKEND_URL`
-  selects backend connectivity.
+- `backend` builds locally, waits for PostgreSQL and Redis, applies Alembic revisions and starts Uvicorn.
+- `frontend` builds locally with `NEXT_PUBLIC_API_URL` for browser voice. The template uses the
+  loopback backend on port 8000. Leave this empty for a same-origin WebSocket proxy.
 - `kokoro`: local TTS GPU image, required only when `TTS_PROVIDER=local`.
 - `whisper`: local STT GPU image, required only when `STT_PROVIDER=local`.
 
@@ -80,8 +79,10 @@ values; a field present in backend `Settings` but absent from Compose is not con
 placing it in `.env`.
 `backend/app/core/config.py` owns backend defaults and validation; each Compose file owns its
 forwarded values and interpolation fallbacks. Consult those files for concrete deployment values.
-Set the active LLM provider's model in the deployment environment. The backend does not choose
-model names. For cloud speech, Compose passes the explicit environment value or the model named
+Both Compose files bind HTTP ports to loopback. `CHATGPT_CALLBACK_PORT` sets the published frontend
+port and browser callback port. `CHATGPT_MODEL=auto` enables the account-specific model selection
+in `services.instructions.md`. Set other providers' model names explicitly.
+For cloud speech, Compose passes the explicit environment value or the model named
 in the Compose file if the variable is unset or empty.
 
 Both Compose files forward optional `OPENAI_REASONING_EFFORT`. It controls

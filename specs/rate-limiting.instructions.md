@@ -46,6 +46,8 @@ flashcard CRUD/review, library reads, suspension and reverse-side preferences, a
 - `POST /api/auth/forgot-password`: `5/minute`.
 - `POST /api/auth/reset-password`: `5/minute`.
 - `DELETE /api/auth/me`: `5/minute`.
+- `POST /api/chatgpt/authorize`, `/callback` and `/complete` each allow `10/minute`.
+- `POST /api/chatgpt/resume` and `DELETE /api/chatgpt` each allow `5/minute`.
 - `DELETE /api/admin/users/{user_id}`: `5/minute`.
 - `DELETE /api/languages/{target_language}`: `5/minute`.
 

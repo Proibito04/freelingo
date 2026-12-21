@@ -414,6 +414,22 @@
       "zh-CN": "你好！"
     }
   },
+  "chatgpt": {
+    "connect": "Poveži ChatGPT",
+    "continue": "Nastavi uz ChatGPT",
+    "using": "Koristi se plan za ChatGPT",
+    "description": "Podržani zahtjevi za umjetnu inteligenciju troše vašu kvotu za ChatGPT ili odobrene kredite. Ograničenja za FreeLingo i govorne usluge zasebna su.",
+    "manage": "Upravljaj potrošnjom",
+    "disconnect": "Odspoji ChatGPT",
+    "another": "Drugi račun ili radni prostor",
+    "consent": "Dopustite upotrebu plana za zahtjeve za umjetnu inteligenciju.",
+    "limit": "Dosegnuto je ograničenje za ChatGPT. Provjerite potrošnju prije novog pokušaja.",
+    "reconnect": "Ponovno povežite ChatGPT kako biste nastavili slati zahtjeve.",
+    "restricted": "Ovaj račun ili radni prostor ovdje ne može koristiti plan za ChatGPT.",
+    "denied": "Prijava je otkazana. Račun nije povezan.",
+    "revocation": "Lokalna veza je prekinuta. Potvrdite prekid u postavkama za ChatGPT.",
+    "origin": "Za povezivanje otvorite FreeLingo na localhostu ili postavljenoj adresi."
+  },
   "common": {
     "submissionUnknown": "Nismo mogli potvrditi rezultat. Radnja je možda već dovršena, stoga je nemoj ponavljati.",
     "yes": "Da",

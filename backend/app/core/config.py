@@ -13,12 +13,14 @@ class Settings(BaseSettings):
     ALLOW_REGISTRATION: bool = True
     FIRST_USER_IS_ADMIN: bool = True
     BLOCKED_EMAIL_DOMAINS: list[str] = []
-    LLM_PROVIDER: Literal["ollama", "openai", "anthropic", "deepseek"] = "ollama"
+    LLM_PROVIDER: Literal["ollama", "openai", "chatgpt", "anthropic", "deepseek"] = "ollama"
     OLLAMA_BASE_URL: str = "http://host.docker.internal:11434"
     OLLAMA_MODEL: str = ""
     EXERCISE_GENERATION_TIMEOUT_SECONDS: int = Field(default=600, ge=1)
     OPENAI_API_KEY: str = ""
     OPENAI_MODEL: str = ""
+    CHATGPT_MODEL: str = "auto"
+    CHATGPT_CALLBACK_PORT: int = Field(default=3000, ge=1, le=65535)
     OPENAI_REASONING_EFFORT: Literal[
         "", "none", "minimal", "low", "medium", "high", "xhigh", "max"
     ] = ""

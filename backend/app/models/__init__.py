@@ -1,6 +1,7 @@
 from app.models.billing_checkout import BillingCheckout
 from app.models.billing_webhook import RevenueCatWebhookReceipt, StripeWebhookReceipt
 from app.models.chat_history import ChatHistory
+from app.models.chatgpt import ChatGPTConnection
 from app.models.competency import UserCompetency
 from app.models.conversation import Conversation
 from app.models.dashboard_banner import DashboardBanner
@@ -29,6 +30,7 @@ __all__ = [
     "BillingCheckout",
     "StripeWebhookReceipt",
     "RevenueCatWebhookReceipt",
+    "ChatGPTConnection",
     "ChatHistory",
     "UserCompetency",
     "Conversation",

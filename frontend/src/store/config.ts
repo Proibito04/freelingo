@@ -14,6 +14,7 @@ export interface DashboardBanner {
 interface ConfigStore {
   analyticsEnabled: boolean
   allowRegistration: boolean
+  chatgptEnabled: boolean
   stripeEnabled: boolean
   stripeTrialDays: number
   freemiumTrialEnabled: boolean
@@ -35,6 +36,7 @@ let loading: Promise<void> | null = null
 export const useConfigStore = create<ConfigStore>((set, get) => ({
   analyticsEnabled: false,
   allowRegistration: false,
+  chatgptEnabled: false,
   stripeEnabled: false,
   stripeTrialDays: 0,
   freemiumTrialEnabled: true,
@@ -77,6 +79,7 @@ export const useConfigStore = create<ConfigStore>((set, get) => ({
         set({
           analyticsEnabled: data.analytics_enabled === true,
           allowRegistration: data.allow_registration === true,
+          chatgptEnabled: data.chatgpt_enabled === true,
           stripeEnabled: data.stripe_enabled ?? false,
           stripeTrialDays: data.stripe_trial_days ?? 0,
           freemiumTrialEnabled: data.freemium_trial_enabled ?? true,
