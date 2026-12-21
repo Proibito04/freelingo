@@ -62,7 +62,11 @@ of truth.
 Public `GET /api/config` reports `chatgpt_enabled`. These routes return 404 outside ChatGPT mode.
 All require the current user except callback staging. See `rate-limiting.instructions.md`.
 
-- `GET /api/chatgpt` returns the user's account labels, active ID, model and any connection problem.
+- `GET /api/chatgpt` returns the user's account labels, active ID, effective `model`, the learner's
+  `chosen_model` and `effort` (null when unset) and any connection problem.
+- `GET /models` returns `models`, the listed `slug` and `name` entries of the connected account.
+- `PUT /preferences` accepts nullable `model` and `effort` (`low`, `medium`, `high`); both are replaced,
+  so omitting one clears it. It returns status. A model outside the catalog returns 400 `model`.
 - `POST /authorize` accepts an allowed `origin` and optional saved `account_id`, sets an HttpOnly
   attempt cookie and returns the OpenAI authorization URL. The attempt expires in ten minutes.
 - `POST /callback` consumes the loopback redirect's `state` once and stages `code` and `client_id`

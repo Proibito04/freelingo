@@ -609,7 +609,10 @@ Settings opens Account and privacy (`/settings/account`). Direct visits to `/set
 there unless a legacy section anchor identifies another destination.
 
 When `chatgpt_enabled` is true, the app shell links to `/settings/account#chatgpt`. That page
-places the connection, usage and disconnect controls before the profile.
+places the connection, usage and disconnect controls before the profile. With an active account and
+no connection problem it also shows model and reasoning-effort selectors, each with a Default option,
+which save on change. The model list loads separately; if it fails, both selectors stay hidden and the
+connection controls keep working. The compact variant shows neither.
 
 - `/settings/account` (Account and privacy): access and profile, followed immediately by
   account-wide memories at `#memories`, then email preferences and legal documents at `#privacy`,
