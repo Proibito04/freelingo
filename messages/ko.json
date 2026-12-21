@@ -428,7 +428,13 @@
     "restricted": "이 계정 또는 워크스페이스에서는 여기서 ChatGPT 요금제를 사용할 수 없습니다.",
     "denied": "로그인이 취소되었습니다. 연결된 계정이 없습니다.",
     "revocation": "로컬 연결을 해제했습니다. ChatGPT 설정에서 연결 해제를 확인하세요.",
-    "origin": "연결하려면 localhost 또는 설정된 주소에서 FreeLingo를 여세요."
+    "origin": "연결하려면 localhost 또는 설정된 주소에서 FreeLingo를 여세요.",
+    "model": "모델",
+    "effort": "추론 강도",
+    "default": "기본값",
+    "low": "낮음",
+    "medium": "중간",
+    "high": "높음"
   },
   "common": {
     "submissionUnknown": "결과를 확인할 수 없어요. 작업이 이미 완료되었을 수 있으니 반복하지 마세요.",

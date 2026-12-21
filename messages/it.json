@@ -428,7 +428,13 @@
     "restricted": "Questo account o spazio di lavoro non può usare il piano ChatGPT qui.",
     "denied": "Accesso annullato. Nessun collegamento effettuato.",
     "revocation": "Disconnessione locale completata. Confermala nelle impostazioni di ChatGPT.",
-    "origin": "Apri FreeLingo su localhost o all’indirizzo configurato per collegarti."
+    "origin": "Apri FreeLingo su localhost o all’indirizzo configurato per collegarti.",
+    "model": "Modello",
+    "effort": "Livello di ragionamento",
+    "default": "Predefinito",
+    "low": "Basso",
+    "medium": "Medio",
+    "high": "Alto"
   },
   "common": {
     "submissionUnknown": "Non è stato possibile confermare il risultato. L’azione potrebbe essere già stata completata: non ripeterla.",

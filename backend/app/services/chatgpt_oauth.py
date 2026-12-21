@@ -59,6 +59,9 @@ class Account(BaseModel):
     subject: str
     email: str
     needs_consent: bool = False
+    # The learner's own choices; None keeps the server/provider default.
+    model: str | None = None
+    effort: str | None = None
 
 
 class Grant(BaseModel):
@@ -290,7 +293,7 @@ async def revoke(account: Account, grant: Grant) -> bool:
     return False
 
 
-async def discover_model(grant: Grant) -> str:
+async def list_models(grant: Grant) -> list[dict[str, str]]:
     try:
         async with httpx.AsyncClient(timeout=10) as client:
             response = await client.get(
@@ -301,10 +304,18 @@ async def discover_model(grant: Grant) -> str:
                 if not problem and response.status_code == 429:
                     problem = plan_problem(response.json().get("error", {}).get("code"), 429)
                 raise ChatGPTError(problem or "unavailable")
-            for model in response.json()["models"]:
-                if model.get("visibility") == "list" and model.get("slug"):
-                    return model["slug"]
-            raise ChatGPTError("restricted")
+            models = [
+                {"slug": model["slug"], "name": model.get("display_name") or model["slug"]}
+                for model in response.json()["models"]
+                if model.get("visibility") == "list" and model.get("slug")
+            ]
+            if not models:
+                raise ChatGPTError("restricted")
+            return models
     except httpx.HTTPError, KeyError, AttributeError, TypeError, ValueError:
         pass
     raise ChatGPTError("unavailable")
+
+
+async def discover_model(grant: Grant) -> str:
+    return (await list_models(grant))[0]["slug"]

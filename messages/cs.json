@@ -428,7 +428,13 @@
     "restricted": "Tento účet nebo pracovní prostor zde nemůže používat tarif ChatGPT.",
     "denied": "Přihlášení bylo zrušeno. Žádný účet nebyl připojen.",
     "revocation": "Místní odpojení proběhlo. Potvrďte odpojení v nastavení ChatGPT.",
-    "origin": "Pro připojení otevřete FreeLingo na localhost nebo na nastavené adrese."
+    "origin": "Pro připojení otevřete FreeLingo na localhost nebo na nastavené adrese.",
+    "model": "Model",
+    "effort": "Úroveň uvažování",
+    "default": "Výchozí",
+    "low": "Nízká",
+    "medium": "Střední",
+    "high": "Vysoká"
   },
   "common": {
     "submissionUnknown": "Výsledek se nepodařilo potvrdit. Akce už mohla být dokončena, proto ji neopakujte.",

@@ -428,7 +428,13 @@
     "restricted": "Dit account of deze werkruimte kan het ChatGPT-abonnement hier niet gebruiken.",
     "denied": "Aanmelden geannuleerd. Geen account gekoppeld.",
     "revocation": "Lokaal ontkoppeld. Bevestig dit in de instellingen van ChatGPT.",
-    "origin": "Open FreeLingo op localhost of via de ingestelde URL om te koppelen."
+    "origin": "Open FreeLingo op localhost of via de ingestelde URL om te koppelen.",
+    "model": "Model",
+    "effort": "Redeneerinspanning",
+    "default": "Standaard",
+    "low": "Laag",
+    "medium": "Gemiddeld",
+    "high": "Hoog"
   },
   "common": {
     "submissionUnknown": "We konden het resultaat niet bevestigen. De actie is mogelijk al uitgevoerd; herhaal deze daarom niet.",

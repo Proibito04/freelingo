@@ -428,7 +428,13 @@
     "restricted": "To konto lub obszar roboczy nie może tu korzystać z planu ChatGPT.",
     "denied": "Anulowano logowanie. Nie połączono konta.",
     "revocation": "Odłączono lokalnie. Potwierdź odłączenie w ustawieniach ChatGPT.",
-    "origin": "Aby się połączyć, otwórz FreeLingo na localhost lub pod skonfigurowanym adresem."
+    "origin": "Aby się połączyć, otwórz FreeLingo na localhost lub pod skonfigurowanym adresem.",
+    "model": "Model",
+    "effort": "Poziom rozumowania",
+    "default": "Domyślny",
+    "low": "Niski",
+    "medium": "Średni",
+    "high": "Wysoki"
   },
   "common": {
     "submissionUnknown": "Nie udało się potwierdzić wyniku. Działanie mogło już zostać wykonane, dlatego go nie powtarzaj.",

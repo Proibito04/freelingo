@@ -428,7 +428,13 @@
     "restricted": "Ovaj račun ili radni prostor ovdje ne može koristiti plan za ChatGPT.",
     "denied": "Prijava je otkazana. Račun nije povezan.",
     "revocation": "Lokalna veza je prekinuta. Potvrdite prekid u postavkama za ChatGPT.",
-    "origin": "Za povezivanje otvorite FreeLingo na localhostu ili postavljenoj adresi."
+    "origin": "Za povezivanje otvorite FreeLingo na localhostu ili postavljenoj adresi.",
+    "model": "Model",
+    "effort": "Razina zaključivanja",
+    "default": "Zadano",
+    "low": "Niska",
+    "medium": "Srednja",
+    "high": "Visoka"
   },
   "common": {
     "submissionUnknown": "Nismo mogli potvrditi rezultat. Radnja je možda već dovršena, stoga je nemoj ponavljati.",

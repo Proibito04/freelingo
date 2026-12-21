@@ -428,7 +428,13 @@
     "restricted": "Ce compte ou cet espace de travail ne peut pas utiliser son forfait ChatGPT ici.",
     "denied": "Connexion annulée. Aucun compte associé.",
     "revocation": "Déconnexion locale effectuée. Confirmez-la dans les paramètres de ChatGPT.",
-    "origin": "Ouvrez FreeLingo sur localhost ou à l’adresse configurée pour vous connecter."
+    "origin": "Ouvrez FreeLingo sur localhost ou à l’adresse configurée pour vous connecter.",
+    "model": "Modèle",
+    "effort": "Effort de raisonnement",
+    "default": "Par défaut",
+    "low": "Faible",
+    "medium": "Moyen",
+    "high": "Élevé"
   },
   "common": {
     "submissionUnknown": "Nous n’avons pas pu confirmer le résultat. L’action a peut-être déjà été effectuée ; ne la répétez pas.",

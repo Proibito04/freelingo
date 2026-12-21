@@ -428,7 +428,13 @@
     "restricted": "Denne konto eller dette arbejdsområde kan ikke bruge sit ChatGPT-abonnement her.",
     "denied": "Login annulleret. Ingen konto forbundet.",
     "revocation": "Forbindelsen er afbrudt lokalt. Bekræft det i ChatGPT-indstillingerne.",
-    "origin": "Åbn FreeLingo på localhost eller den konfigurerede adresse for at oprette forbindelse."
+    "origin": "Åbn FreeLingo på localhost eller den konfigurerede adresse for at oprette forbindelse.",
+    "model": "Model",
+    "effort": "Ræsonneringsniveau",
+    "default": "Standard",
+    "low": "Lavt",
+    "medium": "Mellem",
+    "high": "Højt"
   },
   "common": {
     "submissionUnknown": "Vi kunne ikke bekræfte resultatet. Handlingen kan allerede være gennemført, så gentag den ikke.",

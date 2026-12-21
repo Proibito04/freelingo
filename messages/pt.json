@@ -428,7 +428,13 @@
     "restricted": "Esta conta ou espaço de trabalho não pode utilizar o plano do ChatGPT aqui.",
     "denied": "Início de sessão cancelado. Nenhuma conta associada.",
     "revocation": "Ligação local terminada. Confirme nas definições do ChatGPT.",
-    "origin": "Abra o FreeLingo no localhost ou no endereço configurado para estabelecer a ligação."
+    "origin": "Abra o FreeLingo no localhost ou no endereço configurado para estabelecer a ligação.",
+    "model": "Modelo",
+    "effort": "Esforço de raciocínio",
+    "default": "Predefinição",
+    "low": "Baixo",
+    "medium": "Médio",
+    "high": "Alto"
   },
   "common": {
     "submissionUnknown": "Não foi possível confirmar o resultado. A ação pode já ter sido concluída, por isso não a repita.",

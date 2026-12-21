@@ -428,7 +428,13 @@
     "restricted": "Tämä tili tai työtila ei voi käyttää ChatGPT-tilausta täällä.",
     "denied": "Kirjautuminen peruutettiin. Tiliä ei yhdistetty.",
     "revocation": "Yhteys katkaistiin paikallisesti. Vahvista katkaisu ChatGPT:n asetuksissa.",
-    "origin": "Avaa FreeLingo localhost-osoitteessa tai määritetyssä sovelluksen osoitteessa."
+    "origin": "Avaa FreeLingo localhost-osoitteessa tai määritetyssä sovelluksen osoitteessa.",
+    "model": "Malli",
+    "effort": "Päättelyn taso",
+    "default": "Oletus",
+    "low": "Matala",
+    "medium": "Keskitaso",
+    "high": "Korkea"
   },
   "common": {
     "submissionUnknown": "Emme voineet vahvistaa tulosta. Toiminto on saattanut jo valmistua, joten älä toista sitä.",

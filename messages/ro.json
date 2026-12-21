@@ -428,7 +428,13 @@
     "restricted": "Acest cont sau spațiu de lucru nu poate folosi planul ChatGPT aici.",
     "denied": "Autentificare anulată. Niciun cont conectat.",
     "revocation": "Deconectare locală efectuată. Confirmă deconectarea în setările ChatGPT.",
-    "origin": "Pentru conectare, deschide FreeLingo pe localhost sau la adresa configurată."
+    "origin": "Pentru conectare, deschide FreeLingo pe localhost sau la adresa configurată.",
+    "model": "Model",
+    "effort": "Nivel de raționament",
+    "default": "Implicit",
+    "low": "Scăzut",
+    "medium": "Mediu",
+    "high": "Ridicat"
   },
   "common": {
     "submissionUnknown": "Nu am putut confirma rezultatul. Este posibil ca acțiunea să fi fost deja finalizată, așa că nu o repeta.",

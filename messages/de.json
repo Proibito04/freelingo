@@ -428,7 +428,13 @@
     "restricted": "Dieses Konto oder dieser Arbeitsbereich kann das ChatGPT-Abo hier nicht nutzen.",
     "denied": "Anmeldung abgebrochen. Kein Konto verbunden.",
     "revocation": "Verbindung lokal getrennt. Bestätige die Trennung in den ChatGPT-Einstellungen.",
-    "origin": "Öffne FreeLingo auf localhost oder unter der konfigurierten App-Adresse."
+    "origin": "Öffne FreeLingo auf localhost oder unter der konfigurierten App-Adresse.",
+    "model": "Modell",
+    "effort": "Denkaufwand",
+    "default": "Standard",
+    "low": "Niedrig",
+    "medium": "Mittel",
+    "high": "Hoch"
   },
   "common": {
     "submissionUnknown": "Wir konnten das Ergebnis nicht bestätigen. Die Aktion könnte bereits abgeschlossen sein; führe sie daher nicht erneut aus.",
