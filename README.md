@@ -221,7 +221,10 @@ Production microphone access requires the HTTPS setup described below.
 For local or personal self-hosted use, set `LLM_PROVIDER=chatgpt` and `CHATGPT_MODEL=auto`.
 In [Account and privacy](http://localhost:3000/settings/account#chatgpt), select **Continue with ChatGPT**
 and approve plan usage. Each learner connects separately. FreeLingo uses the first listed model
-for that account unless you set an available model slug. [OpenAI's plan limits](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations)
+for that account unless you set an available model slug. After connecting, the same page lets each
+learner pick another model from their account and a reasoning effort (Low, Medium or High); **Default**
+keeps the server's model and sends no effort. Not every model may accept an effort setting, so return
+to **Default** if requests start failing. [OpenAI's plan limits](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations)
 apply. Speech still needs separate providers. At a usage limit, check **Manage usage** before retrying.
 
 Keep `SECRET_KEY` and the Redis data private and stable. The [browser callback](https://developers.openai.com/siwc/token-sharing-open-source/sign-in)

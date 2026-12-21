@@ -127,7 +127,8 @@ Registration, session, billing, and Redis quota behavior is defined in `platform
 ## ChatGPTConnection (`chatgpt_connections`)
 
 `user_id` is the primary key and references `users.id` with cascade deletion. `encrypted_profiles`
-contains separate registrations, the first-use flag and at most one rotating grant. Nullable
+contains separate registrations (each with the learner's optional `model` and `effort` choices), the
+first-use flag and at most one rotating grant. Nullable
 `grant_id` identifies that grant across token renewals. A non-null `problem` suspends inference.
 
 ## RevenueCatWebhookReceipt (`revenuecat_webhook_receipts`)

@@ -70,6 +70,10 @@ issuer, issued client ID and expiry, matches returning subjects and checks the g
 refresh token rotation under a database row lock. Browser responses omit provider credentials.
 
 `CHATGPT_MODEL=auto` selects the first listed model from the connected account's catalog.
+A learner may override the model, and set a reasoning effort of `low`, `medium` or `high`, per saved
+account. The override wins over `CHATGPT_MODEL`; a chosen model must be in the account's catalog when
+saved. The effort is sent as `reasoning.effort` only when set and is not checked against the model.
+Both choices survive disconnect and reconnect. `OPENAI_REASONING_EFFORT` does not apply to ChatGPT.
 Each inference uses its own bearer token, developer instructions, `stream=true` and `store=false`
 at the public Responses endpoint. JSON and single-text callers collect the completed stream.
 The adapter never falls back to API-key billing. Speech uses its own configuration.
