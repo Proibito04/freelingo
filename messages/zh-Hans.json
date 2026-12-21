@@ -420,7 +420,13 @@
     "restricted": "此账户或工作区无法在此使用 ChatGPT 套餐。",
     "denied": "已取消登录，未连接账户。",
     "revocation": "已在本地断开连接。请前往 ChatGPT 设置确认断开连接。",
-    "origin": "请通过 localhost 或配置的应用地址打开 FreeLingo 以连接。"
+    "origin": "请通过 localhost 或配置的应用地址打开 FreeLingo 以连接。",
+    "model": "模型",
+    "effort": "推理强度",
+    "default": "默认",
+    "low": "低",
+    "medium": "中",
+    "high": "高"
   },
   "common": {
     "submissionUnknown": "无法确认操作结果。操作可能已经完成，请勿重复执行。",

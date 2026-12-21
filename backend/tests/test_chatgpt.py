@@ -313,9 +313,9 @@ async def test_renewal_and_disconnect(client, provider, test_user, db_session, f
             failure != "invalid_grant"
         )
     else:
-        assert await chatgpt.credentials(owner, "auto") == ("plan-rotated", "available")
+        assert await chatgpt.credentials(owner, "auto") == ("plan-rotated", "available", None)
         assert [path for path, _ in provider.calls].count("/v1/models") == 1
-        assert await chatgpt.credentials(owner, "explicit") == ("plan-rotated", "explicit")
+        assert await chatgpt.credentials(owner, "explicit") == ("plan-rotated", "explicit", None)
         assert (await client.delete("/api/chatgpt", headers=headers)).json()["revoked"]
         assert provider.calls[-1][1]["token"] == "replacement"
         with pytest.raises(oauth.ChatGPTError):
@@ -340,7 +340,7 @@ async def test_catalog_admission_and_recovery(
     if status in {429, 503}:
         provider.catalog_status = 200
         owner = await chatgpt.owner_for(db_session, user.id)
-        assert await chatgpt.credentials(owner, "auto") == ("plan-access", "available")
+        assert await chatgpt.credentials(owner, "auto") == ("plan-access", "available", None)
 
 
 @pytest.mark.parametrize("interrupt", [None, "disconnect", "limit"])
@@ -365,9 +365,31 @@ async def test_model_discovery_rechecks_the_current_grant(
         with pytest.raises(oauth.ChatGPTError):
             await chatgpt.credentials(owner, "auto")
     else:
-        assert await chatgpt.credentials(owner, "auto") == ("plan-access", "listed")
+        assert await chatgpt.credentials(owner, "auto") == ("plan-access", "listed", None)
         monkeypatch.setattr(settings, "CHATGPT_MODEL", "override")
         assert (await client.get("/api/chatgpt", headers=headers)).json()["model"] == "override"
+
+
+async def test_learner_chooses_model_and_effort(
+    client, provider, test_user, db_session, monkeypatch
+):
+    user, headers = test_user
+    profile = (await link(client, headers, provider)).json()["active"]
+    listed = await client.get("/api/chatgpt/models", headers=headers)
+    assert listed.json() == {"models": [{"slug": "available", "name": "available"}]}
+
+    async def save(**body):
+        return await client.put("/api/chatgpt/preferences", headers=headers, json=body)
+
+    assert (await save(model="hidden")).json()["detail"] == "model"
+    assert (await save(effort="extreme")).status_code == 422
+    saved = (await save(model="available", effort="high")).json()
+    assert (saved["chosen_model"], saved["effort"]) == ("available", "high")
+
+    await client.delete("/api/chatgpt", headers=headers)
+    await link(client, headers, provider, profile)
+    owner = await chatgpt.owner_for(db_session, user.id)
+    assert await chatgpt.credentials(owner, "auto") == ("plan-access", "available", "high")
 
 
 async def test_websocket_and_chat_inherit_only_the_authenticated_grant(
@@ -479,7 +501,7 @@ async def test_link_to_chat_sse_pause_resume_and_relink(
 async def sdk(plan_transport, monkeypatch):
     async def credentials(owner, model):
         await asyncio.sleep(0)
-        return f"plan-{owner.user_id}", "available"
+        return f"plan-{owner.user_id}", "available", None
 
     monkeypatch.setattr(chatgpt, "credentials", credentials)
     with chatgpt.current_owner.set(chatgpt.InferenceOwner(1, "grant")):

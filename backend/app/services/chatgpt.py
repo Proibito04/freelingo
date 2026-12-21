@@ -81,7 +81,9 @@ def _write(row: ChatGPTConnection, profiles: Profiles) -> None:
 def _status(row: ChatGPTConnection | None, profiles: Profiles) -> dict:
     grant = profiles.grant
     configured = settings.CHATGPT_MODEL.strip()
-    model = (grant.model if configured == "auto" else configured) if grant else None
+    account = profiles.account(grant.account_id) if grant else None
+    default = (grant.model if configured == "auto" else configured) if grant else None
+    model = (account.model or default) if account else None
     return {
         "accounts": [
             {"id": a.id, "email": a.email, "needs_consent": a.needs_consent}
@@ -90,6 +92,8 @@ def _status(row: ChatGPTConnection | None, profiles: Profiles) -> dict:
         "active": grant.account_id if grant else None,
         "problem": row.problem if row else None,
         "model": model,
+        "chosen_model": account.model if account else None,
+        "effort": account.effort if account else None,
     }
 
 
@@ -195,7 +199,35 @@ async def _locked_grant(
     return row, profiles, profiles.grant
 
 
-async def credentials(owner: InferenceOwner, model: str) -> tuple[str, str]:
+async def models(db: AsyncSession, user_id: int) -> list[dict[str, str]]:
+    owner = await owner_for(db, user_id)
+    if not owner:
+        raise ChatGPTError("reconnect")
+    await credentials(owner, settings.CHATGPT_MODEL.strip())  # Renews an expired token.
+    _, _, grant = await _locked_grant(db, owner)
+    await db.commit()  # Don't hold the row lock while calling the provider.
+    return await oauth.list_models(grant)
+
+
+async def set_preferences(
+    db: AsyncSession, user_id: int, model: str | None, effort: str | None
+) -> dict:
+    """Store the choices with the saved account, so they survive a reconnect."""
+    if model and model not in {item["slug"] for item in await models(db, user_id)}:
+        raise ChatGPTError("model")
+    row = await db.get(ChatGPTConnection, user_id, with_for_update=True, populate_existing=True)
+    profiles = _read(row)
+    if not row or not profiles.grant:
+        raise ChatGPTError("reconnect")
+    account = profiles.account(profiles.grant.account_id)
+    account.model, account.effort = model, effort
+    _write(row, profiles)
+    result = _status(row, profiles)
+    await db.commit()
+    return result
+
+
+async def credentials(owner: InferenceOwner, model: str) -> tuple[str, str, str | None]:
     # The lock covers just this user's grant, including refresh-token rotation
     # across workers. Release it before the slower inference request.
     async with db_session() as db:
@@ -215,7 +247,8 @@ async def credentials(owner: InferenceOwner, model: str) -> tuple[str, str]:
                 raise
             profiles.grant = grant
             _write(row, profiles)
-        if model == "auto" and not grant.model:
+        account = profiles.account(grant.account_id)
+        if model == "auto" and not (account.model or grant.model):
             # Persist any token rotation and release the lock during discovery.
             await db.commit()
             try:
@@ -230,4 +263,6 @@ async def credentials(owner: InferenceOwner, model: str) -> tuple[str, str]:
             _write(row, profiles)
         if db.is_modified(row):
             await db.commit()
-        return grant.access_token, grant.model if model == "auto" else model
+        account = profiles.account(grant.account_id)
+        default = grant.model if model == "auto" else model
+        return grant.access_token, account.model or default, account.effort

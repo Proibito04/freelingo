@@ -977,10 +977,12 @@ class LLMAdapter:
             if not owner:
                 raise ChatGPTPlanError("Connect your ChatGPT plan in account settings")
             try:
-                token, model = await chatgpt.credentials(owner, model)
+                token, model, effort = await chatgpt.credentials(owner, model)
             except chatgpt.ChatGPTError as exc:
                 raise ChatGPTPlanError(f"ChatGPT plan: {exc}") from None
             client = client.with_options(api_key=token)
+            if effort:
+                extra["reasoning"] = {"effort": effort}
             messages = [
                 {**item, "role": "developer"} if item.get("role") == "system" else item
                 for item in messages

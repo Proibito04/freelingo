@@ -1,6 +1,7 @@
 """Link a ChatGPT plan to an existing, authenticated FreeLingo account."""
 
 import secrets
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
@@ -46,6 +47,11 @@ class Callback(BaseModel):
 
 class Completion(BaseModel):
     ticket: str = Field(pattern=r"^[a-zA-Z0-9_-]{43}$")
+
+
+class Preferences(BaseModel):
+    model: str | None = Field(default=None, min_length=1, max_length=128)
+    effort: Literal["low", "medium", "high"] | None = None
 
 
 @router.get("")
@@ -150,3 +156,24 @@ async def resume(
     db: AsyncSession = Depends(get_db),
 ) -> dict:
     return await chatgpt.resume(db, user.id)
+
+
+@router.get("/models")
+@limiter.limit("30/minute")
+async def models(
+    request: Request,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    return {"models": await chatgpt.models(db, user.id)}
+
+
+@router.put("/preferences")
+@limiter.limit("20/minute")
+async def preferences(
+    request: Request,
+    body: Preferences,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    return await chatgpt.set_preferences(db, user.id, body.model, body.effort)

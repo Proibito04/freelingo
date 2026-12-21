@@ -420,7 +420,13 @@
     "restricted": "Bu hesap veya çalışma alanı ChatGPT planını burada kullanamaz.",
     "denied": "Giriş iptal edildi. Hesap bağlanmadı.",
     "revocation": "Yerel bağlantı kesildi. ChatGPT ayarlarından bağlantının kesildiğini doğrulayın.",
-    "origin": "Bağlanmak için FreeLingo’yu localhost veya yapılandırılan adreste açın."
+    "origin": "Bağlanmak için FreeLingo’yu localhost veya yapılandırılan adreste açın.",
+    "model": "Model",
+    "effort": "Akıl yürütme düzeyi",
+    "default": "Varsayılan",
+    "low": "Düşük",
+    "medium": "Orta",
+    "high": "Yüksek"
   },
   "common": {
     "submissionUnknown": "Sonucu doğrulayamadık. İşlem tamamlanmış olabilir; lütfen aynı işlemi tekrarlamayın.",

@@ -420,7 +420,13 @@
     "restricted": "このアカウントまたはワークスペースでは、ここで ChatGPT プランを使用できません。",
     "denied": "サインインがキャンセルされました。アカウントは接続されていません。",
     "revocation": "ローカル接続を解除しました。ChatGPT の設定で解除を確認してください。",
-    "origin": "接続するには localhost または設定された URL で FreeLingo を開いてください。"
+    "origin": "接続するには localhost または設定された URL で FreeLingo を開いてください。",
+    "model": "モデル",
+    "effort": "推論の強度",
+    "default": "デフォルト",
+    "low": "低",
+    "medium": "中",
+    "high": "高"
   },
   "common": {
     "submissionUnknown": "処理結果を確認できませんでした。すでに完了している可能性があるため、同じ操作を繰り返さないでください。",

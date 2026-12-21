@@ -420,7 +420,13 @@
     "restricted": "此帳號或工作區無法在這裡使用 ChatGPT 方案。",
     "denied": "已取消登入，未連結帳號。",
     "revocation": "已在本機中斷連結。請前往 ChatGPT 設定確認中斷連結。",
-    "origin": "請透過 localhost 或設定的應用程式網址開啟 FreeLingo 以連結。"
+    "origin": "請透過 localhost 或設定的應用程式網址開啟 FreeLingo 以連結。",
+    "model": "模型",
+    "effort": "推理強度",
+    "default": "預設",
+    "low": "低",
+    "medium": "中",
+    "high": "高"
   },
   "common": {
     "submissionUnknown": "無法確認操作結果。操作可能已經完成，請勿重複執行。",

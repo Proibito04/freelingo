@@ -9,12 +9,21 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ChatGPTPlan } from '@/components/settings/ChatGPTPlan'
 import { GET } from '@/app/api/chatgpt/callback/route'
-import { apiFetch } from '@/lib/api'
 import { useAuthStore } from '@/store/auth'
 import { SUPPORTED_LOCALES } from '@/lib/locales'
 import en from '../../../messages/en.json'
 
-vi.mock('@/lib/api', () => ({ apiFetch: vi.fn() }))
+const { api, catalog } = vi.hoisted(() => ({
+  api: vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(),
+  catalog: [{ slug: 'gpt-other', name: 'GPT Other' }],
+}))
+// The model list is a side request; keep it out of the main call sequence.
+vi.mock('@/lib/api', () => ({
+  apiFetch: (url: string, init?: RequestInit) =>
+    url === '/api/chatgpt/models'
+      ? Promise.resolve(Response.json({ models: catalog }))
+      : api(url, init),
+}))
 vi.mock('next-intl', () => ({
   useTranslations: (ns: string) => (key: string) => `${ns}.${key}`,
 }))
@@ -22,7 +31,6 @@ vi.mock('next-intl', () => ({
 const profile = { id: 'a1b2c3', email: 'learner@example.com' }
 const linked = { accounts: [profile], active: profile.id, model: 'gpt-test' }
 const ticket = 'x'.repeat(43)
-const api = vi.mocked(apiFetch)
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -120,6 +128,27 @@ describe('ChatGPT plan', () => {
     pending.resolve(Response.json(linked))
     await pending.promise
     expect(screen.queryByText('chatgpt.disconnect')).toBeNull()
+  })
+
+  it('saves the chosen model and effort', async () => {
+    api.mockResolvedValueOnce(Response.json(linked))
+    api.mockResolvedValueOnce(
+      Response.json({ ...linked, chosen_model: 'gpt-other' })
+    )
+    render(<ChatGPTPlan />)
+    fireEvent.change(await screen.findByLabelText('chatgpt.model'), {
+      target: { value: 'gpt-other' },
+    })
+    await waitFor(() =>
+      expect(screen.getByLabelText('chatgpt.model')).toHaveValue('gpt-other')
+    )
+    expect(api).toHaveBeenLastCalledWith(
+      '/api/chatgpt/preferences',
+      expect.objectContaining({
+        method: 'PUT',
+        body: JSON.stringify({ model: 'gpt-other', effort: null }),
+      })
+    )
   })
 
   it('warns when remote revocation could not be confirmed', async () => {

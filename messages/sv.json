@@ -420,7 +420,13 @@
     "restricted": "Det här kontot eller den här arbetsytan kan inte använda sitt ChatGPT-abonnemang här.",
     "denied": "Inloggningen avbröts. Inget konto anslöts.",
     "revocation": "Frånkopplad lokalt. Bekräfta i ChatGPT-inställningarna.",
-    "origin": "Öppna FreeLingo på localhost eller den konfigurerade adressen för att ansluta."
+    "origin": "Öppna FreeLingo på localhost eller den konfigurerade adressen för att ansluta.",
+    "model": "Modell",
+    "effort": "Resonemangsnivå",
+    "default": "Standard",
+    "low": "Låg",
+    "medium": "Medel",
+    "high": "Hög"
   },
   "common": {
     "submissionUnknown": "Vi kunde inte bekräfta resultatet. Åtgärden kan redan ha slutförts, så upprepa den inte.",
