@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.analytics import enqueue_analytics
 from app.core.app_logger import get_logger
+from app.core.config import settings
 from app.core.database import get_db
 from app.core.deps import get_active_study_plan, get_current_user
 from app.core.limiter import limiter
@@ -28,6 +29,7 @@ from app.schemas.study_plan import (
 from app.services.completion_service import get_completion_state
 from app.services.learning_analytics import LearningEvent, record_learning_event
 from app.services.lesson_generator import generate_lesson
+from app.services.lesson_steps import generate_step_lesson
 from app.services.study_plan_generator import (
     PlanCapacityError,
     assert_plan_capacity,
@@ -315,8 +317,13 @@ async def get_today_lessons(
                 for sibling in lessons_by_unit.get(d_unit_id, [])
                 if sibling["title"] != d_title
             ]
+            generator = (
+                generate_step_lesson
+                if settings.LESSON_STEPS_ENABLED and d_type == "grammar"
+                else generate_lesson
+            )
             try:
-                content = await generate_lesson(
+                content = await generator(
                     cefr_level=cefr_level,
                     lesson_type=d_type,
                     topic=d_title,
@@ -332,7 +339,8 @@ async def get_today_lessons(
                 content_dict = content.model_dump() if hasattr(content, "model_dump") else content
 
                 exercises_data = content_dict.get("exercises") or []
-                if not exercises_data:
+                # A step lesson starts empty: its exercises are written as the student advances.
+                if not exercises_data and not content_dict.get("steps"):
                     raise ValueError("Lesson generated with no exercises")
                 for item in exercises_data:
                     stamp_question_translation(item, native_language)

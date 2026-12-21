@@ -121,5 +121,9 @@ async def load_lesson_voice_practice(
         "grammar_refs": _bounded_data(content.get("grammar_refs")),
         "answered_exercises": answered_exercises,
     }
+    if steps := _items(content.get("steps")):
+        data["steps"] = _bounded_data(
+            [step.get("focus") for step in steps if isinstance(step, dict) and step.get("focus")]
+        )
     context = escape(json.dumps(data, ensure_ascii=False))
     return LessonVoicePractice(lesson=lesson, plan=plan, context=context)

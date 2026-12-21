@@ -6,11 +6,23 @@ from typing import Any, Literal, Self
 from pydantic import BaseModel, Field, field_serializer, field_validator, model_validator
 
 from app.schemas.lesson_visuals import VisualSection, usable_visual_sections
-from app.utils.lesson_exercises import valid_listening_content, valid_question_translation
+from app.utils.lesson_exercises import (
+    valid_listening_content,
+    valid_question_translation,
+    word_order_tokens,
+)
 
 
 class ExerciseContent(BaseModel):
-    type: Literal["multiple_choice", "fill_blank", "free_write", "pronunciation", "listening"]
+    type: Literal[
+        "multiple_choice",
+        "fill_blank",
+        "word_order",
+        "sentence_rewrite",
+        "free_write",
+        "pronunciation",
+        "listening",
+    ]
     question: str
     options: list[str] | None = None
     correct: str
@@ -19,6 +31,8 @@ class ExerciseContent(BaseModel):
     native_hint: str | None = None
     question_translation: str | None = None
     listening_text: str | None = Field(default=None, max_length=5000)
+    # Set by the application for step lessons, never trusted from a model response.
+    step_id: str | None = None
 
     @model_validator(mode="after")
     def validate_exercise_content(self) -> Self:
@@ -41,6 +55,11 @@ class ExerciseContent(BaseModel):
                 raise ValueError("fill_blank exercises must include ___ in the question")
         if not valid_question_translation(self.question, self.question_translation):
             self.question_translation = None
+        if self.type == "word_order":
+            tokens = word_order_tokens(self.correct, self.options)
+            if tokens is None:
+                raise ValueError("word_order exercises must cut correct into at least three words")
+            self.options = tokens
         if self.type != "multiple_choice":
             return self
         options = [option for option in (self.options or []) if option.strip()]
@@ -138,6 +157,7 @@ class ExerciseResponse(BaseModel):
     question_translation_language: str | None = None
     listening_text: str | None = None
     listening_ready: bool = False
+    step_id: str | None = None
     answered_at: datetime | None = None
 
     model_config = {"from_attributes": True}
@@ -151,6 +171,10 @@ class LessonDetailResponse(BaseModel):
     lesson: LessonResponse
     exercises: list[ExerciseResponse]
     target_language: str
+
+
+class StepExercisesResponse(BaseModel):
+    exercises: list[ExerciseResponse]
 
 
 class NativeQuestionTranslation(BaseModel):

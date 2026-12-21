@@ -570,6 +570,10 @@ Rules:
 - For multiple_choice: include exactly 4 plain answer options, with no letter or number prefixes. The correct answer must be copied exactly from one option.
 - For multiple_choice and listening: options will be shuffled. Never refer to an option by position, letter, or number.
 - For fill_blank: question must contain ___ marking the blank.
+- For word_order: question is a short instruction that does not contain the sentence; correct is one
+  sentence of 4-10 words with a single natural order; options are that sentence cut into its words.
+- For sentence_rewrite: question is an instruction followed by a sentence to transform or to correct;
+  correct is the full new sentence, which must not already appear in question.
 - For free_write: options may contain 2-4 short grading criteria.
 - For pronunciation: correct must be the exact target-language phrase to pronounce.
 - For listening: preserve type listening even if the previous exercise has no transcript or options.

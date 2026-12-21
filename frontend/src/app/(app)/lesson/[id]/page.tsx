@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react'
@@ -22,6 +23,19 @@ import { VoiceRecorder } from '@/components/ui/VoiceRecorder'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { LessonVoicePracticeButton } from '@/components/lesson/LessonVoicePracticeButton'
 import { QuestionTranslation } from '@/components/lesson/QuestionTranslation'
+import { LessonStepCard } from '@/components/lesson/LessonStepCard'
+import {
+  LessonVocabulary,
+  type LessonVocabularyItem,
+} from '@/components/lesson/LessonVocabulary'
+import { WordOrderInput } from '@/components/lesson/WordOrderInput'
+import {
+  HOMEWORK_STEP_ID,
+  readLessonSteps,
+  resumeIndex,
+  resumePosition,
+  useStepExercises,
+} from '@/hooks/useLessonSteps'
 import {
   LessonVisuals,
   type VisualSection,
@@ -76,6 +90,7 @@ interface ExerciseItem {
   question_translation_language?: string | null
   listening_text?: string | null
   listening_ready?: boolean
+  step_id?: string | null
 }
 
 interface LessonData {
@@ -86,16 +101,6 @@ interface LessonData {
   cefr_level: string
   content: Record<string, unknown>
   is_completed: boolean
-}
-
-interface LessonVocabularyItem {
-  word?: string
-  definition?: string
-  translation?: string | null
-  example?: string
-  example_translation?: string | null
-  note?: string | null
-  reading?: string | null
 }
 
 function getLessonUnitId(lesson: LessonData | null): string | null {
@@ -170,7 +175,7 @@ function LessonContent() {
   } = useWordSave(lesson?.id)
 
   const [lessonTargetLanguage, setLessonTargetLanguage] = useState<string>()
-  const [exercises, setExercises] = useState<ExerciseItem[]>([])
+  const [allExercises, setExercises] = useState<ExerciseItem[]>([])
   const [currentExercise, setCurrentExercise] = useState(0)
   const [answer, setAnswer] = useState('')
   const [evaluating, setEvaluating] = useState(false)
@@ -223,7 +228,41 @@ function LessonContent() {
   const [completingLesson, setCompletingLesson] = useState(false)
   const [completionError, setCompletionError] = useState('')
   const completionController = useRef<AbortController | null>(null)
-  const isReview = lesson?.is_completed ?? false
+  const lessonCompleted = lesson?.is_completed ?? false
+  const [stepIndex, setStepIndex] = useState(0)
+  const [furthestStep, setFurthestStep] = useState(0)
+  const [homeworkOpen, setHomeworkOpen] = useState(false)
+  const [skippedIds, setSkippedIds] = useState<ReadonlySet<number>>(
+    () => new Set()
+  )
+  const stepNavRef = useRef<HTMLElement>(null)
+  // Homework is answered after the lesson is completed, so it is never a review.
+  const isReview = lessonCompleted && !homeworkOpen
+  const steps = useMemo(
+    () => readLessonSteps(lesson?.content),
+    [lesson?.content]
+  )
+  const activeStepId = !steps
+    ? null
+    : homeworkOpen
+      ? HOMEWORK_STEP_ID
+      : steps[stepIndex].id
+  // The exercises on screen: one step of a step lesson, otherwise all of them.
+  const exercises = useMemo(
+    () =>
+      activeStepId
+        ? allExercises.filter((item) => item.step_id === activeStepId)
+        : allExercises,
+    [allExercises, activeStepId]
+  )
+  const { failed: failedSteps, retry: retryStep } = useStepExercises({
+    lessonId: id,
+    steps,
+    activeStepId,
+    lessonCompleted,
+    allExercises,
+    setExercises,
+  })
   const loadControllerRef = useRef<AbortController | null>(null)
   const operationRef = useRef<AbortController | null>(null)
 
@@ -250,6 +289,13 @@ function LessonContent() {
       setLesson(data.lesson)
       setLessonTargetLanguage(data.target_language)
       setExercises(data.exercises)
+      const loadedSteps = readLessonSteps(data.lesson?.content)
+      if (loadedSteps && !data.lesson.is_completed) {
+        const position = resumePosition(loadedSteps, data.exercises)
+        setStepIndex(position.stepIndex)
+        setFurthestStep(position.stepIndex)
+        setCurrentExercise(position.exerciseIndex)
+      }
       setNativeExplanationOpen(
         data.lesson?.cefr_level === 'A1' || data.lesson?.cefr_level === 'A2'
       )
@@ -377,15 +423,15 @@ function LessonContent() {
 
   // Restore the answer field whenever the active exercise changes
   // (seeds previous user_answer for already-answered exercises, clears for fresh ones)
+  const shownExercise = exercises[currentExercise]
+  const shownId = shownExercise?.id
+  const shownQuestion = shownExercise?.question
+  const savedAnswer =
+    shownExercise?.score != null ? (shownExercise.user_answer ?? '') : ''
   useEffect(() => {
-    const ex = exercises[currentExercise]
-    setAnswer(
-      ex?.score !== null && ex?.score !== undefined
-        ? (ex.user_answer ?? '')
-        : ''
-    )
+    setAnswer(savedAnswer)
     setRegenerateError(null)
-  }, [currentExercise, exercises])
+  }, [shownId, shownQuestion, savedAnswer])
 
   // Navigation or regeneration can replace the selected text. Answers and
   // hints keep the question unchanged and must not close a tooltip mid-save.
@@ -498,6 +544,32 @@ function LessonContent() {
     }
   }
 
+  const hasNextStep =
+    !!steps && !homeworkOpen && stepIndex < steps.length - 1
+
+  function goToStep(index: number) {
+    if (!steps || operationRef.current || voiceRecorderBusy) return
+    const items = allExercises.filter((item) => item.step_id === steps[index].id)
+    const pending = items.findIndex((item) => item.score == null)
+    setHomeworkOpen(false)
+    setStepIndex(index)
+    setFurthestStep((furthest) => Math.max(furthest, index))
+    setCurrentExercise(lessonCompleted ? 0 : Math.max(pending, 0))
+    retryStep(steps[index].id)
+    stepNavRef.current?.scrollIntoView?.({ block: 'start' })
+  }
+
+  function openHomework() {
+    if (operationRef.current || voiceRecorderBusy) return
+    setHomeworkOpen(true)
+    setCurrentExercise(
+      resumeIndex(
+        allExercises.filter((item) => item.step_id === HOMEWORK_STEP_ID)
+      )
+    )
+    retryStep(HOMEWORK_STEP_ID)
+  }
+
   async function completeLessonHandler() {
     if (completingLessonRef.current) return
     const controller = new AbortController()
@@ -567,7 +639,10 @@ function LessonContent() {
         // Non-fatal: failing to detect day-advance does not prevent lesson completion
       }
       await waitForLanguageSwitch(controller.signal)
-      if (current()) setCompleted(true)
+      if (current()) {
+        setLesson((prev) => (prev ? { ...prev, is_completed: true } : prev))
+        setCompleted(true)
+      }
     } catch {
       await waitForLanguageSwitch(controller.signal)
       if (current()) setCompletionError(tCommon('errorMessage'))
@@ -606,6 +681,9 @@ function LessonContent() {
   }
 
   if (completed) {
+    const lessonExercises = allExercises.filter(
+      (item) => item.step_id !== HOMEWORK_STEP_ID
+    )
     return (
       <>
         <div className="flex min-h-[60vh] flex-col items-center justify-center gap-6 p-6">
@@ -620,12 +698,13 @@ function LessonContent() {
             <p className="text-fl-muted-1 mt-3 font-mono text-sm">
               {lesson?.title}
             </p>
-            {exercises.length > 0 && (
+            {lessonExercises.length > 0 && (
               <p className="text-fl-caption text-fl-muted-1 mt-4 font-mono">
                 {t('exerciseSummary', {
-                  completed: exercises.filter((item) => item.score != null)
-                    .length,
-                  total: exercises.length,
+                  completed: lessonExercises.filter(
+                    (item) => item.score != null
+                  ).length,
+                  total: lessonExercises.length,
                 })}
               </p>
             )}
@@ -647,7 +726,27 @@ function LessonContent() {
                   targetLanguage={lessonTargetLanguage}
                 />
               )}
-              <Link href="/plan" className="fl-btn-primary">
+              {steps && (
+                <>
+                  <p className="text-fl-muted-1 max-w-[50ch] text-sm">
+                    {t('homeworkIntro')}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCompleted(false)
+                      openHomework()
+                    }}
+                    className="fl-btn-primary"
+                  >
+                    {t('startHomework')}
+                  </button>
+                </>
+              )}
+              <Link
+                href="/plan"
+                className={steps ? 'fl-btn-secondary' : 'fl-btn-primary'}
+              >
                 {t('backToPlan')}
               </Link>
               <Link href="/dashboard" className="fl-btn-secondary">
@@ -672,6 +771,14 @@ function LessonContent() {
 
   const exercise = exercises[currentExercise]
   const isEvaluated = exercise?.score != null
+  const isSkipped = !!exercise && skippedIds.has(exercise.id)
+  const isWordOrder = exercise?.exercise_type === 'word_order'
+  const wordTokens = isWordOrder ? (exercise.options ?? []) : []
+  const wordJoiner = exercise?.correct_answer.includes(' ') ? ' ' : ''
+  // Any order of all the words has the same length; anything shorter lacks some.
+  const wordsMissing =
+    isWordOrder && answer.length !== wordTokens.join(wordJoiner).length
+  const isLastExercise = currentExercise === exercises.length - 1
   const isListening = exercise?.exercise_type === 'listening'
   const listeningReady = !!exercise && isListeningReady(exercise)
   const operationPending = evaluating || regeneratingExercise
@@ -713,8 +820,8 @@ function LessonContent() {
   return (
     <>
       <div className="mx-auto max-w-4xl space-y-4 p-6">
-        {!isReview && <FreemiumQuotaBanner feature="lessons" />}
-        {isReview && lesson && (
+        {!lessonCompleted && <FreemiumQuotaBanner feature="lessons" />}
+        {lessonCompleted && lesson && (
           <LessonVoicePracticeButton
             lessonId={lesson.id}
             title={lesson.title}
@@ -751,7 +858,9 @@ function LessonContent() {
               </span>
               <button
                 onClick={() =>
-                  isReview ? router.push('/plan') : setShowExitConfirm(true)
+                  lessonCompleted
+                    ? router.push('/plan')
+                    : setShowExitConfirm(true)
                 }
                 className="fl-btn-icon ml-1"
                 aria-label={t('exit')}
@@ -764,7 +873,12 @@ function LessonContent() {
             <p className="text-fl-fg font-mono text-base font-bold tracking-wide">
               {lesson?.title}
             </p>
-            {explanation && (
+            {homeworkOpen && (
+              <p className="text-fl-muted-1 mt-3 max-w-[70ch]">
+                {t('homeworkIntro')}
+              </p>
+            )}
+            {explanation && !homeworkOpen && (
               <div className="mt-4 space-y-3">
                 {explanation.text != null && (
                   <TargetLanguageText
@@ -848,7 +962,7 @@ function LessonContent() {
               </div>
             )}
             {/* Native explanation */}
-            {nativeLanguageName && (
+            {nativeLanguageName && !homeworkOpen && (
               <div className="border-fl-border mt-4 border-t pt-4">
                 <button
                   type="button"
@@ -1007,6 +1121,117 @@ function LessonContent() {
           </div>
         </div>
 
+        {steps && (
+          <nav
+            ref={stepNavRef}
+            aria-label={t('steps')}
+            className="flex flex-wrap gap-2"
+          >
+            {steps.map((step, index) => {
+              const active = !homeworkOpen && index === stepIndex
+              return (
+                <button
+                  key={step.id}
+                  type="button"
+                  aria-current={active ? 'step' : undefined}
+                  disabled={!lessonCompleted && index > furthestStep}
+                  onClick={() => goToStep(index)}
+                  className={cn(
+                    active ? 'fl-btn-primary' : 'fl-btn-secondary',
+                    'fl-btn-compact'
+                  )}
+                >
+                  {index + 1}.{' '}
+                  {step.kind === 'vocabulary' ? (
+                    t('vocabulary')
+                  ) : (
+                    <TargetLanguageText languageCode={targetLanguageCode}>
+                      {step.title}
+                    </TargetLanguageText>
+                  )}
+                </button>
+              )
+            })}
+            <button
+              type="button"
+              aria-current={homeworkOpen ? 'step' : undefined}
+              disabled={!lessonCompleted}
+              onClick={openHomework}
+              className={cn(
+                homeworkOpen ? 'fl-btn-primary' : 'fl-btn-secondary',
+                'fl-btn-compact'
+              )}
+            >
+              {t('homework')}
+            </button>
+          </nav>
+        )}
+
+        {steps &&
+          !homeworkOpen &&
+          (steps[stepIndex].kind === 'vocabulary' ? (
+            <LessonVocabulary
+              items={
+                (lesson?.content?.vocabulary ?? []) as LessonVocabularyItem[]
+              }
+              title={t('vocabulary')}
+              languageCode={targetLanguageCode}
+              studyPlanId={lesson?.study_plan_id}
+            />
+          ) : (
+            <LessonStepCard
+              step={steps[stepIndex]}
+              label={`${t('step')} ${stepIndex + 1} / ${steps.length}`}
+              examplesLabel={t('examples')}
+              showNativeText={nativeExplanationOpen}
+              languageCode={targetLanguageCode}
+              studyPlanId={lesson?.study_plan_id}
+              onSelectText={(text) =>
+                handleTextSelection(text, lesson?.cefr_level ?? 'B1')
+              }
+            />
+          ))}
+
+        {activeStepId && !exercise && (
+          <div className="border-fl-border bg-fl-surface flex flex-col items-center gap-4 border px-6 py-8 text-center">
+            {failedSteps.has(activeStepId) ? (
+              <>
+                <p role="alert" className="text-fl-error-fg text-sm">
+                  {t('stepError')}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => retryStep(activeStepId)}
+                  className="fl-btn-secondary"
+                >
+                  {tCommon('retry')}
+                </button>
+              </>
+            ) : isReview ? (
+              hasNextStep ? (
+                <button
+                  type="button"
+                  onClick={() => goToStep(stepIndex + 1)}
+                  className="fl-btn-primary"
+                >
+                  {t('nextStep')} →
+                </button>
+              ) : (
+                <Link href="/plan" className="fl-btn-primary">
+                  {t('backToPlan')}
+                </Link>
+              )
+            ) : (
+              <p
+                role="status"
+                className="text-fl-muted-2 animate-pulse font-mono text-sm motion-reduce:animate-none"
+              >
+                {t('preparingExercises')}
+              </p>
+            )}
+          </div>
+        )}
+
         {/* Exercise */}
         {exercise && (
           <div className="border-fl-border bg-fl-surface border">
@@ -1014,6 +1239,7 @@ function LessonContent() {
               <div className="flex items-center gap-2">
                 <span className="text-fl-label text-fl-muted-2">●</span>
                 <span className="text-fl-caption text-fl-muted-1 font-mono tracking-widest uppercase">
+                  {homeworkOpen ? `${t('homework')} · ` : ''}
                   {t('exercise')} {currentExercise + 1} / {exercises.length}
                 </span>
               </div>
@@ -1023,6 +1249,8 @@ function LessonContent() {
                     {
                       multiple_choice: t('exerciseTypeMultipleChoice'),
                       fill_blank: t('exerciseTypeFillBlank'),
+                      word_order: t('exerciseTypeWordOrder'),
+                      sentence_rewrite: t('exerciseTypeRewrite'),
                       free_write: t('exerciseTypeFreeWrite'),
                       pronunciation: t('exerciseTypePronunciation'),
                       listening: tPlan('lessonTypes.listening'),
@@ -1265,7 +1493,7 @@ function LessonContent() {
                       {exercise.options[0]}
                     </TargetLanguageText>
                   )}
-                  {!isEvaluated && !isReview && lesson && (
+                  {!isEvaluated && !isReview && !isSkipped && lesson && (
                     <VoiceRecorder
                       studyPlanId={lesson.study_plan_id}
                       onTranscription={(text) => submitAnswer(text)}
@@ -1279,7 +1507,47 @@ function LessonContent() {
                       {tCommon('checking')}
                     </p>
                   )}
+                  {/* Speaking is not always possible; the lesson must not stop. */}
+                  {steps && !isEvaluated && !isReview && !isSkipped && (
+                    <button
+                      type="button"
+                      disabled={operationPending || voiceRecorderBusy}
+                      onClick={() =>
+                        setSkippedIds((prev) => new Set(prev).add(exercise.id))
+                      }
+                      className="fl-btn-text"
+                    >
+                      {t('skipExercise')}
+                    </button>
+                  )}
                 </div>
+              ) : isWordOrder ? (
+                isEvaluated || isReview ? (
+                  exercise.user_answer ? (
+                    <TargetLanguageText
+                      as="p"
+                      languageCode={targetLanguageCode}
+                      className={cn(
+                        'bg-fl-bg text-fl-fg border px-4 py-3',
+                        isAnswerCorrect
+                          ? 'border-fl-success/50'
+                          : 'border-fl-error-fg/50'
+                      )}
+                    >
+                      {exercise.user_answer}
+                    </TargetLanguageText>
+                  ) : null
+                ) : (
+                  <WordOrderInput
+                    key={`${exercise.id}:${exercise.question}`}
+                    tokens={wordTokens}
+                    joiner={wordJoiner}
+                    languageCode={targetLanguageCode}
+                    disabled={operationPending}
+                    placeholder={t('wordOrderPlaceholder')}
+                    onChange={setAnswer}
+                  />
+                )
               ) : (
                 <div className="relative">
                   {showAnnotatedAnswer && answerSegments ? (
@@ -1359,7 +1627,7 @@ function LessonContent() {
                 </div>
               )}
 
-              {!isEvaluated && !isReview ? (
+              {!isEvaluated && !isReview && !isSkipped ? (
                 exercise.exercise_type !== 'pronunciation' ? (
                   <>
                     <button
@@ -1367,6 +1635,7 @@ function LessonContent() {
                       disabled={
                         operationPending ||
                         !answer.trim() ||
+                        wordsMissing ||
                         (isListening &&
                           (!listeningReady ||
                             !exercise.options?.includes(answer)))
@@ -1498,9 +1767,16 @@ function LessonContent() {
                       {completionError}
                     </p>
                   )}
+                  {homeworkOpen && isLastExercise && isEvaluated && (
+                    <p role="status" className="text-fl-success text-sm">
+                      {t('homeworkDone')}
+                    </p>
+                  )}
                   <div
                     className={
-                      currentExercise === exercises.length - 1 &&
+                      isLastExercise &&
+                      !hasNextStep &&
+                      !homeworkOpen &&
                       !isReview &&
                       freemiumExhausted
                         ? 'flex flex-col items-stretch gap-4'
@@ -1521,7 +1797,14 @@ function LessonContent() {
                       <button onClick={nextExercise} className="fl-btn-primary">
                         {tCommon('next')} →
                       </button>
-                    ) : isReview ? (
+                    ) : hasNextStep ? (
+                      <button
+                        onClick={() => goToStep(stepIndex + 1)}
+                        className="fl-btn-primary"
+                      >
+                        {t('nextStep')} →
+                      </button>
+                    ) : isReview || homeworkOpen ? (
                       <Link href="/plan" className="fl-btn-primary">
                         {t('backToPlan')}
                       </Link>
@@ -1543,86 +1826,22 @@ function LessonContent() {
           </div>
         )}
 
-        {/* Vocabulary */}
-        {(() => {
-          const vocabItems = (lesson?.content?.vocabulary ??
-            []) as LessonVocabularyItem[]
-          if (!vocabItems.length) return null
-          return (
-            <div className="border-fl-border bg-fl-surface border p-5">
-              <p className="text-fl-label text-fl-muted-2 mb-3 font-mono tracking-widest uppercase">
-                {t('vocabulary')}
-              </p>
-              <div className="space-y-3">
-                {vocabItems.map((item, idx) => (
-                  <div key={idx} className="border-fl-border border px-4 py-3">
-                    <div className="mb-2 flex flex-wrap items-start justify-between gap-3">
-                      <div className="min-w-0 flex-1">
-                        {item.word && (
-                          <TargetLanguageText
-                            as="p"
-                            languageCode={targetLanguageCode}
-                            className="text-fl-fg font-semibold"
-                            reading={item.reading}
-                          >
-                            {item.word}
-                          </TargetLanguageText>
-                        )}
-                        {item.translation && (
-                          <p className="text-fl-muted-2 mt-1 text-sm">
-                            {item.translation}
-                          </p>
-                        )}
-                      </div>
-                      {item.example && (
-                        <AudioPlayer
-                          text={item.example}
-                          studyPlanId={lesson?.study_plan_id}
-                          size="sm"
-                        />
-                      )}
-                    </div>
-                    {item.definition && (
-                      <TargetLanguageText
-                        as="p"
-                        languageCode={targetLanguageCode}
-                        className="text-fl-muted-1"
-                      >
-                        {item.definition}
-                      </TargetLanguageText>
-                    )}
-                    {item.example && (
-                      <div className="border-fl-border mt-3 border-t pt-3">
-                        <TargetLanguageText
-                          as="p"
-                          languageCode={targetLanguageCode}
-                          className="text-fl-muted-2 italic"
-                        >
-                          {item.example}
-                        </TargetLanguageText>
-                        {item.example_translation && (
-                          <p className="text-fl-hint text-fl-muted-3 mt-1 text-sm">
-                            {item.example_translation}
-                          </p>
-                        )}
-                      </div>
-                    )}
-                    {item.note && (
-                      <p className="text-fl-hint text-fl-muted-3 mt-3 text-sm">
-                        {item.note}
-                      </p>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )
-        })()}
+        {/* Vocabulary: a step lesson shows it inside its own step. */}
+        {!steps && (
+          <LessonVocabulary
+            items={
+              (lesson?.content?.vocabulary ?? []) as LessonVocabularyItem[]
+            }
+            title={t('vocabulary')}
+            languageCode={targetLanguageCode}
+            studyPlanId={lesson?.study_plan_id}
+          />
+        )}
 
         {/* Related Grammar */}
         {(() => {
           const grammarRefs = (lesson?.content?.grammar_refs ?? []) as string[]
-          if (!grammarRefs.length) return null
+          if (homeworkOpen || !grammarRefs.length) return null
           return (
             <div className="border-fl-border bg-fl-surface border p-5">
               <p className="text-fl-label text-fl-muted-2 mb-3 font-mono tracking-widest uppercase">

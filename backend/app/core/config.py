@@ -16,6 +16,10 @@ class Settings(BaseSettings):
     LLM_PROVIDER: Literal["ollama", "openai", "chatgpt", "anthropic", "deepseek"] = "ollama"
     OLLAMA_BASE_URL: str = "http://host.docker.internal:11434"
     OLLAMA_MODEL: str = ""
+    # Optional model, of the same provider, that only writes step-lesson exercises.
+    LLM_EXERCISE_MODEL: str = ""
+    # Grammar lessons are taught in steps: short explanation, practice, then homework.
+    LESSON_STEPS_ENABLED: bool = True
     EXERCISE_GENERATION_TIMEOUT_SECONDS: int = Field(default=600, ge=1)
     OPENAI_API_KEY: str = ""
     OPENAI_MODEL: str = ""
