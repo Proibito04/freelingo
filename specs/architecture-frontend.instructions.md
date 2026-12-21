@@ -219,6 +219,18 @@ block exercise regeneration, while the recorder's stop control remains available
 Domain validation belongs to `study-plan.instructions.md`; player transport and resource lifecycle belong to
 `speech-services.instructions.md`.
 
+## Lesson visual blocks
+
+`components/lesson/LessonVisuals.tsx` draws `lesson.content.visual_sections` between the explanation
+text and its key points, during a lesson and in completed-lesson review. Lessons without them keep the
+text-only layout, and unknown block types are skipped. The data contract belongs to
+`study-plan.instructions.md` (Visual explanation blocks).
+
+Blocks are HTML and CSS rather than images, so they follow the theme and keep text selectable. All
+their text uses `TargetLanguageText`; selecting a word opens the same save tooltip as the explanation,
+with the full sentence as context. Sentence forms switch with `aria-pressed` buttons. Layout follows
+the width of the block: timelines run left to right when there is room and top to bottom otherwise.
+
 ## Lesson question translation
 
 `components/lesson/QuestionTranslation.tsx` provides a collapsed, keyboard-accessible reveal/hide
@@ -559,6 +571,9 @@ backend authorization.
   focus, busy states and the shared button classes.
 - Preserve solid blue-tinted backgrounds, petroleum-blue identity accents, `fl-*` tokens, functional
   status colors, and monochrome controls.
+- `fl-role-*` tokens (`subject`, `auxiliary`, `verb`, `negation`, each with a `-bg` pair) color grammar
+  roles inside lesson visual blocks only. Color never carries the meaning alone: sentence parts have a
+  text label, and correct or incorrect sentences have an icon with an accessible name.
 - Do not introduce dot grids or hero gradients.
 - Use Geist Sans through `font-sans` for interface and Latin learned-language text, including Czech.
 - Russian learned-language text uses the explicit `cyrillic` capability and `font-target-cyrillic`,

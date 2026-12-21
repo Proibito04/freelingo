@@ -208,6 +208,27 @@ they were written in. Display them with a neutral, localized label such as “Sa
 even if the profile now names another language. A control requesting new help may name the current
 native language. Question translations have their own language and source checks below.
 
+### Visual explanation blocks
+
+`lesson.content.visual_sections` optionally illustrates the explanation. It is null for older lessons
+and when nothing usable was generated. Each section has an optional `heading` and `text` plus a list of
+blocks in the target language. `schemas/lesson_visuals.py` owns the contract:
+
+- `sentence_anatomy`: one sentence cut into labelled parts, in one to four forms. The parts must join
+  into the exact sentence, ignoring spaces.
+- `timeline`: two or three moments, exactly one with status `now`; the others are `done` or `planned`.
+- `comparison`: two or three similar sentences with their meaning and up to two events on a 1–5 scale.
+- `forms`: groups of paired forms such as conjugations, endings, or irregular participles.
+- `common_mistake`: an incorrect sentence beside its correction.
+
+Grammar roles are `subject`, `auxiliary`, `verb`, `negation`, and `other`; an unknown role becomes
+`other`. The model marks words inside a sentence with `highlights`. The backend replaces them with
+stored `segments` that join back into the exact sentence, and ignores highlights it cannot find.
+
+Each block is validated separately. An invalid block is dropped and logged without lesson text; it
+neither invalidates the lesson nor triggers another generation. A lesson keeps at most four sections
+and eight blocks. Blocks are not translated on demand and are not part of `explanation`.
+
 ## Lesson lifecycle
 
 1. `/today` materializes the current slot as lesson and exercise rows.

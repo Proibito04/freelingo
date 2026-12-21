@@ -222,6 +222,67 @@ describe('Lesson page word tooltip', () => {
     })
   })
 
+  it('saves a word from a visual block with the sentence it belongs to', async () => {
+    const sentence = 'They had finished the report.'
+    mockApiFetch.mockImplementation((url: string) =>
+      url === '/api/lessons/1'
+        ? Promise.resolve(
+            Response.json({
+              lesson: {
+                ...lesson,
+                content: {
+                  explanation: { text: 'A short introduction.' },
+                  visual_sections: [
+                    {
+                      heading: 'Past perfect',
+                      text: null,
+                      blocks: [
+                        {
+                          type: 'sentence_anatomy',
+                          title: 'Sentence anatomy',
+                          forms: [
+                            {
+                              label: null,
+                              sentence,
+                              parts: [
+                                { text: 'They', role: 'subject', label: 'S' },
+                                { text: 'had', role: 'auxiliary', label: 'A' },
+                                { text: 'finished', role: 'verb', label: 'V' },
+                                {
+                                  text: 'the report.',
+                                  role: 'other',
+                                  label: 'O',
+                                },
+                              ],
+                              note: null,
+                            },
+                          ],
+                        },
+                      ],
+                    },
+                  ],
+                },
+              },
+              exercises,
+            })
+          )
+        : mockApiFetchImplementation(url)
+    )
+    await renderLesson()
+    await selectWord('finished', 'finished')
+    fireEvent.click(screen.getByRole('button', { name: 'saveWord' }))
+    await screen.findByText(/wordSaved/)
+
+    const [, request] = mockApiFetch.mock.calls.find(
+      ([url]) => url === '/api/flashcards/from-word'
+    )!
+    expect(JSON.parse(request.body)).toMatchObject({
+      word: 'finished',
+      context: sentence,
+      lesson_id: lesson.id,
+    })
+  })
+
   it('preserves the draft and selected word while opening, loading and hiding translation', async () => {
     let resolveTranslation!: (response: Response) => void
     const translationUrl = '/api/lessons/exercises/10/question-translation'

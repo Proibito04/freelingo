@@ -198,6 +198,15 @@ Lesson generation and regeneration prompts require plain answer text for `multip
 `listening` options and forbid references to option positions or labels. The backend shuffles
 these options as described in `study-plan.instructions.md` (Exercise evaluation).
 
+`VISUAL_SECTION_RULES` asks for `visual_sections`: data for diagrams and coloured sentences, never
+images, HTML, or Markdown. Grammar and review lessons use them for the paradigm and its contrasts;
+other lesson types only where a block replaces an explanation. When blocks are present,
+`explanation.text` stays a short introduction, while `key_points` and `examples` still state the
+essential rules on their own because voice practice, games, and regeneration read `explanation`.
+`native_explanation.text` also covers what the blocks teach. Blocks must not expose a listening source
+or an exercise answer. Their format and validation belong to `study-plan.instructions.md` (Visual
+explanation blocks).
+
 Listening lessons request actual `listening` exercises, with a self-contained `listening_text` suited
 to single-voice synthesis and multiple-choice questions answerable from that source. The source belongs
 to the exercise rather than the explanation. Prompts forbid exposing it in pre-answer support or
