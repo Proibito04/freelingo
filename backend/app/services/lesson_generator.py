@@ -98,9 +98,15 @@ def build_previous_lessons_summary(previous_lessons: list[dict[str, Any]]) -> st
         if focus:
             lines.append(f"  explained: {focus}")
 
+        step_examples = [
+            example
+            for step in _as_list(content.get("steps"))
+            if isinstance(step, dict)
+            for example in _as_list(step.get("examples"))[:1]
+        ]
         sentences = [
             _compact(example.get("sentence"), PREVIOUS_LESSON_TEXT_CHARS)
-            for example in _as_list(explanation.get("examples"))
+            for example in _as_list(explanation.get("examples")) + step_examples
             if isinstance(example, dict) and example.get("sentence")
         ][:PREVIOUS_LESSON_SENTENCES]
         if sentences:
@@ -155,6 +161,12 @@ def _shuffle_answer_options(exercise: ExerciseContent) -> None:
     """Shuffle once before the lesson JSON and exercise row are built from the same options."""
     if exercise.type in {"multiple_choice", "listening"} and exercise.options:
         shuffle(exercise.options)
+    if exercise.type == "word_order" and exercise.options:
+        in_order = list(exercise.options)
+        shuffle(exercise.options)
+        # Never hand the learner the finished sentence.
+        if exercise.options == in_order:
+            exercise.options.reverse()
 
 
 async def generate_lesson(
@@ -234,6 +246,8 @@ async def regenerate_exercise(
         "multiple_choice": '["option 1", "option 2", "option 3", "option 4"]',
         "listening": '["option 1", "option 2", "option 3", "option 4"]',
         "fill_blank": "null",
+        "word_order": '["word", "word", "word"]',
+        "sentence_rewrite": "null",
         "free_write": '["grading criterion 1", "grading criterion 2"]',
         "pronunciation": '["short pronunciation hint"]',
     }.get(exercise_type, "null")

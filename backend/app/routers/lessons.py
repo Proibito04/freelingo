@@ -34,6 +34,7 @@ from app.schemas.lessons import (
     NativeExplanationResponse,
     NativeQuestionTranslation,
     QuestionTranslationResponse,
+    StepExercisesResponse,
 )
 from app.services.language_helpers import get_language_name, get_native_language_name
 from app.services.learning_analytics import LearningEvent, record_learning_event
@@ -44,6 +45,12 @@ from app.services.lesson_generator import (
     hint_reveals_answer,
     regenerate_exercise,
 )
+from app.services.lesson_steps import (
+    HOMEWORK_STEP_ID,
+    evaluate_sentence,
+    find_step,
+    generate_step_exercises,
+)
 from app.services.llm_adapter import (
     LLMError,
     LLMTimeoutError,
@@ -53,6 +60,7 @@ from app.services.llm_adapter import (
 from app.services.progress_rewards import reward_plan_completion
 from app.services.progress_service import update_daily_progress, upsert_unit_competency
 from app.utils.lesson_exercises import (
+    answer_matches,
     cached_question_translation,
     exercise_listening_ready,
     exercise_listening_text,
@@ -65,6 +73,8 @@ router = APIRouter(prefix="/api/lessons", tags=["lessons"])
 
 QUESTION_TRANSLATION_TIMEOUT_SECONDS = 20.0
 LESSON_HELP_TIMEOUT_SECONDS = 20.0
+# A whole step of exercises, on a slow local model too.
+LESSON_STEP_TIMEOUT_SECONDS = 150.0
 
 
 _ANSWER_FEEDBACK: dict[str, dict[str, str]] = {
@@ -221,7 +231,13 @@ def _feedback_answer_parts(exercise: Exercise) -> FeedbackAnswerParts | None:
         return None
     if exercise.exercise_type == "pronunciation":
         template = messages["target_phrase"]
-    elif exercise.exercise_type in {"multiple_choice", "listening", "fill_blank"}:
+    elif exercise.exercise_type in {
+        "multiple_choice",
+        "listening",
+        "fill_blank",
+        "word_order",
+        "sentence_rewrite",
+    }:
         template = messages["correct_answer"]
     else:
         return None
@@ -242,6 +258,9 @@ def _exercise_has_technical_error(exercise: Exercise, content_exercise: dict | N
         return len(options) < 2 or exercise.correct_answer not in options
     if exercise.exercise_type == "fill_blank":
         return "___" not in exercise.question
+    if exercise.exercise_type == "word_order":
+        words = [opt for opt in (exercise.options or []) if isinstance(opt, str) and opt.strip()]
+        return len(words) < 3
     return False
 
 
@@ -354,6 +373,62 @@ async def _lock_lesson_generation_context(
     return lesson
 
 
+def _content_exercises(content: dict | None) -> list:
+    exercises = content.get("exercises") if isinstance(content, dict) else None
+    return exercises if isinstance(exercises, list) else []
+
+
+def _exercise_response(
+    exercise: Exercise, content_exercise: dict, native_language: str | None
+) -> ExerciseResponse:
+    question, explanation = normalized_exercise_text(exercise)
+    native_explanation = content_exercise.get("native_explanation")
+    native_hint = content_exercise.get("native_hint")
+    step_id = content_exercise.get("step_id")
+    translation = cached_question_translation(content_exercise, question, native_language)
+    return ExerciseResponse(
+        id=exercise.id,
+        lesson_id=exercise.lesson_id,
+        exercise_type=exercise.exercise_type,
+        question=question,
+        options=exercise.options,
+        correct_answer=exercise.correct_answer,
+        user_answer=exercise.user_answer,
+        score=exercise.score,
+        feedback=exercise.feedback,
+        feedback_language=exercise.feedback_language,
+        feedback_answer_parts=_feedback_answer_parts(exercise),
+        corrections=exercise.corrections,
+        explanation=explanation,
+        native_explanation=native_explanation if isinstance(native_explanation, str) else None,
+        native_hint=native_hint if isinstance(native_hint, str) else None,
+        question_translation=translation,
+        question_translation_language=native_language if translation else None,
+        listening_text=exercise_listening_text(exercise, content_exercise),
+        listening_ready=exercise_listening_ready(exercise, content_exercise),
+        step_id=step_id if isinstance(step_id, str) else None,
+        answered_at=exercise.answered_at,
+    )
+
+
+async def _lesson_exercise_responses(
+    lesson: Lesson, native_language: str | None, db: AsyncSession
+) -> list[ExerciseResponse]:
+    """Pair each row with its JSON entry: both lists only ever grow together, in order."""
+    result = await db.execute(
+        select(Exercise).where(Exercise.lesson_id == lesson.id).order_by(Exercise.id)
+    )
+    entries = _content_exercises(lesson.content)
+    return [
+        _exercise_response(
+            exercise,
+            entries[index] if index < len(entries) and isinstance(entries[index], dict) else {},
+            native_language,
+        )
+        for index, exercise in enumerate(result.scalars().all())
+    ]
+
+
 def _require_regenerable_exercise(
     exercise: Exercise,
     lesson: Lesson,
@@ -361,7 +436,8 @@ def _require_regenerable_exercise(
     *,
     after_generation: bool = False,
 ) -> None:
-    if lesson.is_completed:
+    # Homework is done after completion, so a broken homework exercise stays repairable.
+    if lesson.is_completed and (content_exercise or {}).get("step_id") != HOMEWORK_STEP_ID:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Completed lesson exercises cannot be regenerated",
@@ -374,6 +450,8 @@ def _require_regenerable_exercise(
     if exercise.exercise_type not in {
         "multiple_choice",
         "fill_blank",
+        "word_order",
+        "sentence_rewrite",
         "free_write",
         "pronunciation",
         "listening",
@@ -397,12 +475,16 @@ def _regeneration_inputs(
     native_language: str,
 ) -> dict:
     content = lesson.content or {}
+    explanation = content.get("explanation")
+    step = find_step(content, (content_exercise or {}).get("step_id"))
+    if step and step.get("kind") == "grammar":
+        explanation = {key: step.get(key) for key in ("focus", "text", "examples")}
     return {
         "cefr_level": lesson.cefr_level,
         "lesson_type": lesson.lesson_type,
         "topic": lesson.title,
         "exercise_type": exercise.exercise_type,
-        "lesson_explanation": copy.deepcopy(content.get("explanation")),
+        "lesson_explanation": copy.deepcopy(explanation),
         "lesson_vocabulary": copy.deepcopy(content.get("vocabulary")),
         "invalid_exercise": _exercise_source(exercise, content_exercise),
         "target_language": target_language,
@@ -419,63 +501,11 @@ async def get_lesson(
     db: AsyncSession = Depends(get_db),
 ):
     lesson = await _get_lesson_for_user(lesson_id, current_user.id, db)
-
-    result = await db.execute(
-        select(Exercise).where(Exercise.lesson_id == lesson_id).order_by(Exercise.id)
-    )
-    exercises = result.scalars().all()
-
-    # Sanitize fill_blank exercises that were generated before constraint #6 was enforced:
-    # if `question` is an instruction text (no ___) but `explanation` has the gapped sentence,
-    # swap them so the user sees the sentence — without touching the DB.
-    content_exercises = []
-    if isinstance(lesson.content, dict) and isinstance(lesson.content.get("exercises"), list):
-        content_exercises = lesson.content["exercises"]
-
-    fixed: list[ExerciseResponse] = []
-    for index, ex in enumerate(exercises):
-        q, exp = normalized_exercise_text(ex)
-        native_exp = None
-        native_hint = None
-        question_translation = None
-        content_exercise = {}
-        if index < len(content_exercises) and isinstance(content_exercises[index], dict):
-            content_exercise = content_exercises[index]
-            native_exp = content_exercises[index].get("native_explanation")
-            native_hint = content_exercises[index].get("native_hint")
-            question_translation = cached_question_translation(
-                content_exercises[index], q, current_user.native_language
-            )
-        fixed.append(
-            ExerciseResponse(
-                id=ex.id,
-                lesson_id=ex.lesson_id,
-                exercise_type=ex.exercise_type,
-                question=q,
-                options=ex.options,
-                correct_answer=ex.correct_answer,
-                user_answer=ex.user_answer,
-                score=ex.score,
-                feedback=ex.feedback,
-                feedback_language=ex.feedback_language,
-                feedback_answer_parts=_feedback_answer_parts(ex),
-                corrections=ex.corrections,
-                explanation=exp,
-                native_explanation=native_exp if isinstance(native_exp, str) else None,
-                native_hint=native_hint if isinstance(native_hint, str) else None,
-                question_translation=question_translation,
-                listening_text=exercise_listening_text(ex, content_exercise),
-                listening_ready=exercise_listening_ready(ex, content_exercise),
-                question_translation_language=(
-                    current_user.native_language if question_translation else None
-                ),
-                answered_at=ex.answered_at,
-            )
-        )
-
+    # Legacy fill-blank prompts are repaired while reading, without touching the database.
+    exercises = await _lesson_exercise_responses(lesson, current_user.native_language, db)
     plan = await db.get(StudyPlan, lesson.study_plan_id)
     return LessonDetailResponse(
-        lesson=lesson, exercises=fixed, target_language=plan.target_language
+        lesson=lesson, exercises=exercises, target_language=plan.target_language
     )
 
 
@@ -588,6 +618,110 @@ async def complete_lesson(
     return lesson
 
 
+@router.post("/{lesson_id}/steps/{step_id}/exercises", response_model=StepExercisesResponse)
+@limiter.limit("40/hour")
+async def generate_step_practice(
+    request: Request,
+    lesson_id: int,
+    step_id: Annotated[str, Path(max_length=20)],
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Return the exercises of a step (or the homework), writing them the first time.
+
+    Calling it again returns the stored exercises, so a client can safely retry.
+    """
+    lesson = await _get_lesson_for_user(lesson_id, current_user.id, db)
+    content = lesson.content or {}
+    if step_id == HOMEWORK_STEP_ID and content.get("steps"):
+        if not lesson.is_completed:
+            raise HTTPException(status_code=409, detail="Complete the lesson before the homework")
+    elif find_step(content, step_id) is None:
+        raise HTTPException(status_code=404, detail="Lesson step not found")
+
+    user_id, plan_id = current_user.id, lesson.study_plan_id
+    native_language = current_user.native_language
+    exercises = await _lesson_exercise_responses(lesson, native_language, db)
+    stored = [item for item in exercises if item.step_id == step_id]
+    if stored:
+        return StepExercisesResponse(exercises=stored)
+
+    plan = await db.get(StudyPlan, plan_id)
+    if not plan:
+        raise HTTPException(status_code=500, detail="Study plan not found for lesson")
+    target_language = plan.target_language
+    generation_inputs = {
+        "content": copy.deepcopy(content),
+        "step_id": step_id,
+        "cefr_level": lesson.cefr_level,
+        "topic": lesson.title,
+        "target_language": target_language,
+        "native_language": native_language,
+        "answered": [
+            {
+                "step_id": item.step_id,
+                "question": item.question,
+                "correct": item.correct_answer,
+                "answer": item.user_answer,
+                "score": item.score,
+            }
+            for item in exercises
+            if item.score is not None
+        ],
+    }
+    await db.commit()
+    deadline = asyncio.get_running_loop().time() + LESSON_STEP_TIMEOUT_SECONDS
+    try:
+        async with asyncio.timeout_at(deadline):
+            generated = await generate_step_exercises(**generation_inputs, deadline=deadline)
+
+        lesson = await _lock_lesson_generation_context(
+            db,
+            lesson_id=lesson_id,
+            user_id=user_id,
+            plan_id=plan_id,
+            native_language=native_language,
+            target_language=target_language,
+        )
+        exercises = await _lesson_exercise_responses(lesson, native_language, db)
+        stored = [item for item in exercises if item.step_id == step_id]
+        if not stored:
+            content = copy.deepcopy(lesson.content or {})
+            entries = _content_exercises(content)
+            entries.extend({} for _ in range(len(exercises) - len(entries)))
+            for exercise in generated:
+                entry = exercise.model_dump()
+                stamp_question_translation(entry, native_language)
+                entries.append(entry)
+                db.add(
+                    Exercise(
+                        lesson_id=lesson_id,
+                        exercise_type=exercise.type,
+                        question=exercise.question,
+                        options=exercise.options,
+                        correct_answer=exercise.correct,
+                        explanation=exercise.explanation,
+                    )
+                )
+            content["exercises"] = entries
+            lesson.content = content
+            await db.flush()
+            exercises = await _lesson_exercise_responses(lesson, native_language, db)
+            stored = [item for item in exercises if item.step_id == step_id]
+        await db.commit()
+    except HTTPException:
+        await db.rollback()
+        raise
+    except (LLMError, ValueError, TimeoutError) as exc:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Could not generate lesson exercises at this time",
+        ) from exc
+
+    return StepExercisesResponse(exercises=stored)
+
+
 @router.post("/exercises/{exercise_id}/answer", response_model=ExerciseAnswerResponse)
 @limiter.limit("20/minute")
 async def answer_exercise(
@@ -676,34 +810,36 @@ async def answer_exercise(
         except LLMTimeoutError, LLMUnavailableError, LLMError:
             exercise.score = 0.5
             exercise.feedback = _answer_feedback(feedback_language, "free_write_unavailable")
-    elif exercise.exercise_type == "fill_blank":
-        try:
-            eval_result = await evaluate_fill_blank(
-                cefr_level=lesson.cefr_level,
-                question=exercise.question,
-                correct_answer=exercise.correct_answer,
-                student_answer=data.answer,
-                target_language=target_language,
-                native_language=feedback_language,
-            )
-            exercise.score = eval_result.score
-            exercise.feedback = eval_result.feedback
-        except LLMTimeoutError, LLMUnavailableError, LLMError:
-            # Fallback: normalised string comparison
-            ua = data.answer.strip().lower().rstrip(".,!?")
-            ca = exercise.correct_answer.strip().lower().rstrip(".,!?")
-            alternatives = [a.strip().lower() for a in ca.split("/")]
-            is_correct = ua == ca or ua in alternatives
-            exercise.score = 1.0 if is_correct else 0.0
-            exercise.feedback = (
-                _answer_feedback(feedback_language, "correct")
-                if is_correct
-                else _answer_feedback(
+    elif exercise.exercise_type in {"fill_blank", "word_order", "sentence_rewrite"}:
+        correct_feedback = _answer_feedback(feedback_language, "correct")
+        is_fill_blank = exercise.exercise_type == "fill_blank"
+        if answer_matches(data.answer, exercise.correct_answer, alternatives=is_fill_blank):
+            exercise.score = 1.0
+            exercise.feedback = correct_feedback
+        else:
+            evaluation = {
+                "cefr_level": lesson.cefr_level,
+                "question": exercise.question,
+                "correct_answer": exercise.correct_answer,
+                "student_answer": data.answer,
+                "target_language": target_language,
+                "native_language": feedback_language,
+            }
+            try:
+                eval_result = await (
+                    evaluate_fill_blank(**evaluation)
+                    if is_fill_blank
+                    else evaluate_sentence(exercise_type=exercise.exercise_type, **evaluation)
+                )
+                exercise.score = eval_result.score
+                exercise.feedback = eval_result.feedback
+            except LLMTimeoutError, LLMUnavailableError, LLMError:
+                exercise.score = 0.0
+                exercise.feedback = _answer_feedback(
                     feedback_language,
                     "correct_answer",
                     answer=exercise.correct_answer,
                 )
-            )
     elif exercise.exercise_type == "pronunciation":
         transcription = data.answer
         try:
@@ -864,7 +1000,9 @@ async def regenerate_invalid_exercise(
         exercise.score = None
         exercise.answered_at = None
 
-        content_exercises[exercise_index] = regenerated.model_dump()
+        content_exercises[exercise_index] = regenerated.model_dump() | {
+            "step_id": content_exercise.get("step_id")
+        }
         stamp_question_translation(content_exercises[exercise_index], native_language)
         content["exercises"] = content_exercises
         lesson.content = content
@@ -899,6 +1037,7 @@ async def regenerate_invalid_exercise(
         question_translation_language=content_exercises[exercise_index].get(
             "question_translation_language"
         ),
+        step_id=content_exercises[exercise_index].get("step_id"),
         answered_at=exercise.answered_at,
     )
 

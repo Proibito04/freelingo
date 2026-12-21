@@ -839,7 +839,7 @@ async def test_answer_mc_case_insensitive(client, test_user, db_session):
 
 @pytest.mark.asyncio
 async def test_answer_fill_blank_correct(client, test_user, db_session):
-    """Fill-blank with LLM returning correct result."""
+    """A differing answer can still be accepted by the model."""
     user, headers = test_user
     lesson, exercise = await _create_lesson_with_exercise(
         db_session,
@@ -858,7 +858,7 @@ async def test_answer_fill_blank_correct(client, test_user, db_session):
         response = await client.post(
             f"/api/lessons/exercises/{exercise.id}/answer",
             headers=headers,
-            json={"answer": "Her"},
+            json={"answer": "Hers"},
         )
 
     assert response.status_code == 200

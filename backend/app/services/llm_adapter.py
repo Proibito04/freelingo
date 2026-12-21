@@ -682,8 +682,9 @@ class _CompatibleChatClient(AsyncOpenAI):
 
 
 class LLMAdapter:
-    def __init__(self) -> None:
+    def __init__(self, model: str | None = None) -> None:
         self._settings = settings.model_copy()
+        self._model_override = (model or "").strip()
         self.provider = self._settings.LLM_PROVIDER
         self._native_tools_available_logged = False
 
@@ -718,7 +719,7 @@ class LLMAdapter:
 
     @cached_property
     def model(self) -> str:
-        return self._settings.require_llm_model()
+        return self._model_override or self._settings.require_llm_model()
 
     @cached_property
     def client(self) -> AsyncOpenAI | None:
@@ -1252,6 +1253,14 @@ class LLMAdapter:
 
 
 llm_adapter = LLMAdapter()
+
+# Step-lesson exercises are short, repetitive jobs that a smaller model can write. Without
+# LLM_EXERCISE_MODEL they use the main adapter. A ChatGPT plan user's chosen model still wins.
+exercise_llm_adapter = (
+    LLMAdapter(settings.LLM_EXERCISE_MODEL)
+    if settings.LLM_EXERCISE_MODEL.strip()
+    else llm_adapter
+)
 
 
 def parse_llm_json(raw: str) -> dict:

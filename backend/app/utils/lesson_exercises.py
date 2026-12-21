@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -91,3 +92,47 @@ def cached_question_translation(
     ):
         return translation.strip()
     return None
+
+
+# Hiragana, katakana, and CJK ideographs.
+_UNSPACED_SCRIPT = re.compile("[\u3040-\u30ff\u3400-\u9fff]")
+_TOKEN_EDGE_PUNCTUATION = ".,;:!?¿¡\"“”«»。、！？，"
+
+
+def normalized_answer(text: str, *, keep_spaces: bool = True) -> str:
+    """Compare what was written, ignoring case, punctuation, and spacing."""
+    text = unicodedata.normalize("NFC", text).replace("’", "'").casefold()
+    text = "".join(
+        char for char in text if char == "'" or not unicodedata.category(char).startswith("P")
+    )
+    return (" " if keep_spaces else "").join(text.split())
+
+
+def answer_matches(answer: str, expected: str, *, alternatives: bool = False) -> bool:
+    """True when code alone can tell the answer is right; a mismatch proves nothing."""
+    # Japanese and Chinese are written without spaces, so spacing cannot count against them.
+    # Elsewhere it matters: "in to" is not "into".
+    keep_spaces = not _UNSPACED_SCRIPT.search(expected)
+    candidates = [expected, *expected.split("/")] if alternatives else [expected]
+    written = normalized_answer(answer, keep_spaces=keep_spaces)
+    return bool(written) and any(
+        written == normalized_answer(candidate, keep_spaces=keep_spaces) for candidate in candidates
+    )
+
+
+def word_order_tokens(correct: str, proposed: list[str] | None) -> list[str] | None:
+    """Return the pieces the learner puts in order, or None when the sentence cannot be cut.
+
+    Spaced languages are cut by code. A model's own cut is used only for text without spaces,
+    and only when the pieces give back exactly the sentence.
+    """
+    words = [word.strip(_TOKEN_EDGE_PUNCTUATION) for word in correct.split()]
+    words = [word for word in words if word]
+    if len(words) >= 3:
+        return words
+    pieces = [piece.strip(_TOKEN_EDGE_PUNCTUATION + " ") for piece in proposed or []]
+    pieces = [piece for piece in pieces if piece]
+    if len(pieces) < 3:
+        return None
+    joined = normalized_answer("".join(pieces), keep_spaces=False)
+    return pieces if joined == normalized_answer(correct, keep_spaces=False) else None
